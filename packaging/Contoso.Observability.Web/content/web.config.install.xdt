@@ -1,19 +1,22 @@
 <?xml version="1.0"?>
+<!-- packages.config web projects only. Parents use InsertIfMissing so the transform also works on a
+     minimal web.config. assemblyBinding children live in the asm.v1 namespace, hence _defaultNamespace. -->
 <configuration xmlns:xdt="http://schemas.microsoft.com/XML-Document-Transform">
-  <appSettings>
+  <appSettings xdt:Transform="InsertIfMissing">
     <add key="ElasticApm:ServiceName" value="YOUR_SERVICE_NAME" xdt:Transform="InsertIfMissing" xdt:Locator="Match(key)" />
-    <add key="Contoso:Labels:PathRegex" value="" xdt:Transform="InsertIfMissing" xdt:Locator="Match(key)" />
+    <add key="Contoso:Trace:Enabled" value="true" xdt:Transform="InsertIfMissing" xdt:Locator="Match(key)" />
   </appSettings>
-  <runtime>
-    <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
-      <dependentAssembly xdt:Transform="InsertIfMissing" xdt:Locator="Condition(assemblyIdentity/@name='System.Diagnostics.DiagnosticSource')">
+  <runtime xdt:Transform="InsertIfMissing">
+    <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1" xdt:Transform="InsertIfMissing">
+      <dependentAssembly xdt:Transform="InsertIfMissing"
+                         xdt:Locator="Condition(./_defaultNamespace:assemblyIdentity/@name='System.Diagnostics.DiagnosticSource')">
         <assemblyIdentity name="System.Diagnostics.DiagnosticSource" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
         <bindingRedirect oldVersion="0.0.0.0-99.0.0.0" newVersion="8.0.0.1" />
       </dependentAssembly>
     </assemblyBinding>
   </runtime>
-  <system.webServer>
-    <modules>
+  <system.webServer xdt:Transform="InsertIfMissing">
+    <modules xdt:Transform="InsertIfMissing">
       <add name="ContosoApmContext"
            type="Contoso.Observability.ApmContextHttpModule, Contoso.Observability.Web"
            preCondition="managedHandler"

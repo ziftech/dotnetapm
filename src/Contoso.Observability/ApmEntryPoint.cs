@@ -26,7 +26,16 @@ namespace Contoso.Observability
                 {
                     if (activity != null)
                         activity.SetTag("span.type", "app");
-                    action();
+                    try
+                    {
+                        action();
+                    }
+                    catch (Exception ex)
+                    {
+                        if (ExceptionCapture.TryMark(ex))
+                            ActivitySourceTraceBackend.RecordException(activity, ex);
+                        throw;
+                    }
                 }
                 return;
             }
@@ -52,16 +61,29 @@ namespace Contoso.Observability
                 var activity = Source.StartActivity(name, ActivityKind.Server);
                 if (activity != null)
                     activity.SetTag("span.type", "app");
-                return action().ContinueWith(t =>
+                Task inner;
+                try
+                {
+                    inner = action();
+                }
+                catch (Exception ex)
+                {
+                    if (ExceptionCapture.TryMark(ex))
+                        ActivitySourceTraceBackend.RecordException(activity, ex);
+                    activity?.Dispose();
+                    throw;
+                }
+                if (activity != null && Activity.Current == activity)
+                    Activity.Current = activity.Parent;
+                return inner.ContinueWith(t =>
                 {
                     try
                     {
                         if (t.IsFaulted && t.Exception != null && activity != null)
                         {
                             var ex = t.Exception.GetBaseException();
-                            activity.SetTag("error", "true");
-                            activity.SetTag("exception.type", ex.GetType().FullName);
-                            activity.SetTag("exception.message", ex.Message);
+                            if (ExceptionCapture.TryMark(ex))
+                                ActivitySourceTraceBackend.RecordException(activity, ex);
                         }
                     }
                     finally

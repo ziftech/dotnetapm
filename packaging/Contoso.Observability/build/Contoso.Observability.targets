@@ -8,9 +8,9 @@
 
   <Target Name="ContosoGenerateTraceAttribute"
           BeforeTargets="CoreCompile"
-          Condition="'$(ContosoTraceEnabled)' == 'true' AND '$(ContosoTraceSkipGeneration)' != 'true'"
-          Inputs="$(MSBuildProjectFile)"
-          Outputs="$(ContosoTraceGeneratedFile)">
+          Condition="'$(ContosoTraceEnabled)' == 'true' AND '$(ContosoTraceSkipGeneration)' != 'true'">
+    <!-- No Inputs/Outputs: filters often live in Directory.Build.props, which an Inputs check on
+         the project file would miss. WriteOnlyWhenDifferent keeps the build incremental. -->
     <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
 
     <PropertyGroup>
@@ -41,6 +41,7 @@
     <WriteLinesToFile File="$(ContosoTraceGeneratedFile)"
                       Lines="@(_ContosoGenLines)"
                       Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
                       Encoding="UTF-8" />
 
     <ItemGroup>

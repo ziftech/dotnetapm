@@ -2,6 +2,8 @@
 
 Public deck: **[Contoso .NET APM presentation](https://ziftech.github.io/dotnetapm/)** (`preso/`)
 
+Adopting the NuGet package in your own apps: **[Setup guide](docs/customer-setup-guide.md)** · [Quickstart reference](docs/nuget-quickstart.md) · [Compatibility matrix](docs/compatibility-matrix.md)
+
 .NET Framework 4.8 estate with old-style `.csproj` + `packages.config`:
 
 | Project | Role |

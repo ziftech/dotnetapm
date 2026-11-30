@@ -5,9 +5,20 @@ namespace Contoso.Observability
     /// <summary>Thin backend so the Fody aspect can target Elastic APM or ActivitySource/EDOT.</summary>
     public interface ITraceBackend
     {
-        IDisposable StartSpanOrTransaction(string name, string type, string subtype);
+        /// <param name="allowRootTransaction">
+        /// True only for assemblies woven with StartTransactions=true (services / workers).
+        /// Decided per woven assembly, never process-wide.
+        /// </param>
+        IDisposable StartSpanOrTransaction(string name, string type, string subtype, bool allowRootTransaction);
         void CaptureException(Exception exception);
         void SetLabel(string key, string value);
+
+        /// <summary>
+        /// Called in the caller's context when a woven method returns a not-yet-completed Task.
+        /// Backends that can, restore the caller's current span so later sibling calls are not
+        /// parented to the still-running async span.
+        /// </summary>
+        void OnAsyncReturn(IDisposable scope);
     }
 
     public static class TraceBackends

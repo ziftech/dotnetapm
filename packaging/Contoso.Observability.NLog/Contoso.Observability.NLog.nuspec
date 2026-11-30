@@ -7,7 +7,7 @@
     <description>NLog layout renderers for Contoso Observability.</description>
     <dependencies>
       <dependency id="Contoso.Observability" version="1.0.0" />
-      <dependency id="NLog" version="4.7.0" />
+      <dependency id="NLog" version="5.0.0" />
     </dependencies>
   </metadata>
   <files>
