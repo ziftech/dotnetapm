@@ -14,6 +14,7 @@ namespace Contoso.Observability
     {
         private const string LabelPrefix = "Contoso:Labels:";
         private const string PathRegexKey = "Contoso:Labels:PathRegex";
+        private const string CaptureUnhandledKey = "Contoso:Errors:CaptureUnhandled";
 
         public void Init(HttpApplication context)
         {
@@ -48,10 +49,19 @@ namespace Contoso.Observability
         {
             try
             {
+                if (!ShouldCaptureUnhandled()) return;
                 var app = sender as HttpApplication;
                 var ex = app?.Server?.GetLastError();
                 if (ex == null) return;
-                TraceBackends.Current.CaptureException(ex);
+
+                // ASP.NET wraps page/handler failures; the inner exception is the one the
+                // woven aspect may already have captured.
+                while ((ex is HttpUnhandledException || ex is System.Reflection.TargetInvocationException)
+                       && ex.InnerException != null)
+                    ex = ex.InnerException;
+
+                if (ExceptionCapture.TryMark(ex))
+                    TraceBackends.Current.CaptureException(ex);
             }
             catch
             {
@@ -59,15 +69,29 @@ namespace Contoso.Observability
             }
         }
 
+        /// <summary>
+        /// Contoso:Errors:CaptureUnhandled = auto (default) | true | false.
+        /// auto: capture only on the EDOT/ActivitySource path. The classic Elastic agent's own
+        /// ASP.NET module already records unhandled request exceptions, so capturing here too
+        /// would duplicate errors.
+        /// </summary>
+        private static bool ShouldCaptureUnhandled()
+        {
+            var raw = ConfigurationManager.AppSettings[CaptureUnhandledKey];
+            if (string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(raw, "false", StringComparison.OrdinalIgnoreCase)) return false;
+            return TraceBackends.Current is ActivitySourceTraceBackend;
+        }
+
         private static bool PathMatches(HttpRequest request)
         {
-            var pattern = ConfigurationManager.AppSettings[PathRegexKey];
-            if (string.IsNullOrWhiteSpace(pattern)) return true;
+            var regex = PathRegex.Value;
+            if (regex == null) return true;
 
             var path = request.AppRelativeCurrentExecutionFilePath ?? request.Path ?? string.Empty;
             try
             {
-                return Regex.IsMatch(path, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                return regex.IsMatch(path);
             }
             catch
             {
@@ -75,7 +99,30 @@ namespace Contoso.Observability
             }
         }
 
+        // web.config changes recycle the AppDomain, so caching settings for its lifetime is safe.
+        private static readonly Lazy<Regex> PathRegex = new Lazy<Regex>(() =>
+        {
+            var pattern = ConfigurationManager.AppSettings[PathRegexKey];
+            if (string.IsNullOrWhiteSpace(pattern)) return null;
+            try
+            {
+                return new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+            }
+            catch
+            {
+                return new Regex("(?!)"); // invalid pattern: match nothing, never throw
+            }
+        });
+
+        private static readonly Lazy<List<LabelMapping>> Mappings =
+            new Lazy<List<LabelMapping>>(() => new List<LabelMapping>(LoadLabelMappings()));
+
         private static IEnumerable<LabelMapping> ReadLabelMappings()
+        {
+            return Mappings.Value;
+        }
+
+        private static IEnumerable<LabelMapping> LoadLabelMappings()
         {
             var settings = ConfigurationManager.AppSettings;
             if (settings == null) yield break;

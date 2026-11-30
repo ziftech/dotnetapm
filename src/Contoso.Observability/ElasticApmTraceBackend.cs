@@ -6,7 +6,7 @@ namespace Contoso.Observability
 {
     public sealed class ElasticApmTraceBackend : ITraceBackend
     {
-        public IDisposable StartSpanOrTransaction(string name, string type, string subtype)
+        public IDisposable StartSpanOrTransaction(string name, string type, string subtype, bool allowRootTransaction)
         {
             var tracer = Agent.Tracer;
             if (tracer == null) return Noop.Instance;
@@ -26,7 +26,7 @@ namespace Contoso.Observability
             }
 
             // Opt-in root transaction for workers/services (ContosoTraceStartTransactions=true).
-            if (TraceSettings.StartTransactions)
+            if (allowRootTransaction)
             {
                 var tx = tracer.StartTransaction(name, type);
                 return new TransactionScope(tx);
@@ -68,6 +68,13 @@ namespace Contoso.Observability
             {
                 tracer.CurrentTransaction.SetLabel(key, value);
             }
+        }
+
+        public void OnAsyncReturn(IDisposable scope)
+        {
+            // The Elastic public API has no setter for the current span. If the caller starts
+            // sibling spans while an async woven span is still open, they can be parented to it.
+            // Verified per lab run by scripts/Prove-KillSwitchAndParenting.sh (parent check).
         }
 
         private sealed class SpanScope : IDisposable

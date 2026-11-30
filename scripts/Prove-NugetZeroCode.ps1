@@ -9,6 +9,9 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 Write-Output '=== Ensure nupkg ==='
 $nupkg = Join-Path $root 'artifacts\Contoso.Observability.1.0.0.nupkg'
+# Same version (1.0.0) is re-packed on every run: drop cached copies so consumers get the new DLL/targets.
+$globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 if (-not (Test-Path $nupkg)) {
   & "$PSScriptRoot\Pack-And-Verify.ps1"
   if (-not (Test-Path $nupkg)) { throw 'Pack-And-Verify failed and no nupkg present' }

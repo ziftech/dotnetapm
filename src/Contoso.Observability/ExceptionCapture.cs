@@ -3,10 +3,11 @@ using System;
 namespace Contoso.Observability
 {
     /// <summary>Capture an exception at most once as it bubbles through nested woven frames.</summary>
-    internal static class ExceptionCapture
+    public static class ExceptionCapture
     {
         private const string CapturedKey = "contoso.apm.captured";
 
+        /// <summary>True the first time an exception object is seen; false if already captured.</summary>
         public static bool TryMark(Exception exception)
         {
             if (exception == null) return false;

@@ -30,13 +30,12 @@ namespace Contoso.Observability
             if (!TraceSettings.Enabled) return;
             if (ShouldSkip(args.Method)) return;
 
-            if (StartTransactions)
-                TraceSettings.ObserveStartTransactions(true);
-
             var name = SpanNames.GetOrAdd(args.Method, BuildSpanName);
             if (TraceSettings.IsExcluded(name)) return;
 
-            var scope = TraceBackends.Current.StartSpanOrTransaction(name, "app", "business");
+            // StartTransactions comes from this assembly's generated [assembly: Trace(...)],
+            // so a worker library never changes behaviour for web libraries in the same process.
+            var scope = TraceBackends.Current.StartSpanOrTransaction(name, "app", "business", StartTransactions);
             var declaring = args.Method.DeclaringType;
             if (declaring != null)
                 TraceBackends.Current.SetLabel("code.namespace", declaring.FullName ?? declaring.Name);
@@ -52,6 +51,8 @@ namespace Contoso.Observability
             // Async: OnExit runs when the Task is returned; complete after await.
             if (args.ReturnValue is Task task)
             {
+                if (!task.IsCompleted)
+                    TraceBackends.Current.OnAsyncReturn(scope);
                 TraceScope.CompleteAsync(scope, task, null);
                 return;
             }

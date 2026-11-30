@@ -7,7 +7,7 @@
     <description>log4net converters for Contoso Observability.</description>
     <dependencies>
       <dependency id="Contoso.Observability" version="1.0.0" />
-      <dependency id="log4net" version="2.0.8" />
+      <dependency id="log4net" version="2.0.17" />
     </dependencies>
   </metadata>
   <files>

@@ -8,9 +8,14 @@ namespace Contoso.Observability
     {
         private static readonly ActivitySource Source = new ActivitySource("Contoso.Observability");
 
-        public IDisposable StartSpanOrTransaction(string name, string type, string subtype)
+        public IDisposable StartSpanOrTransaction(string name, string type, string subtype, bool allowRootTransaction)
         {
-            var activity = Source.StartActivity(name, ActivityKind.Internal);
+            // Without a parent, an Internal activity would become a root span; only allow that
+            // for assemblies that opted in (services / workers).
+            if (Activity.Current == null && !allowRootTransaction) return Noop.Instance;
+
+            var kind = Activity.Current == null ? ActivityKind.Server : ActivityKind.Internal;
+            var activity = Source.StartActivity(name, kind);
             if (activity != null)
             {
                 activity.SetTag("span.type", type);
@@ -21,8 +26,29 @@ namespace Contoso.Observability
 
         public void CaptureException(Exception exception)
         {
-            if (Activity.Current == null || exception == null) return;
-            var activity = Activity.Current;
+            RecordException(Activity.Current, exception);
+        }
+
+        public void SetLabel(string key, string value)
+        {
+            if (Activity.Current == null || string.IsNullOrEmpty(key) || value == null) return;
+            Activity.Current.SetTag(key, value);
+        }
+
+        public void OnAsyncReturn(IDisposable scope)
+        {
+            // The woven stub of an async method runs in the caller's execution context, so
+            // StartActivity made the async span "current" for the caller too. Restore the parent
+            // here; the async state machine already captured its own context with the child.
+            var activity = scope as Activity;
+            if (activity != null && Activity.Current == activity)
+                Activity.Current = activity.Parent;
+        }
+
+        /// <summary>OpenTelemetry-style exception event plus Error status.</summary>
+        internal static void RecordException(Activity activity, Exception exception)
+        {
+            if (activity == null || exception == null) return;
             activity.SetStatus(ActivityStatusCode.Error, exception.Message);
             activity.AddEvent(new ActivityEvent(
                 "exception",
@@ -30,14 +56,8 @@ namespace Contoso.Observability
                 {
                     { "exception.type", exception.GetType().FullName },
                     { "exception.message", exception.Message },
-                    { "exception.stacktrace", exception.StackTrace ?? string.Empty }
+                    { "exception.stacktrace", exception.ToString() }
                 }));
-        }
-
-        public void SetLabel(string key, string value)
-        {
-            if (Activity.Current == null || string.IsNullOrEmpty(key) || value == null) return;
-            Activity.Current.SetTag(key, value);
         }
 
         private sealed class Noop : IDisposable

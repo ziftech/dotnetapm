@@ -77,6 +77,10 @@ $pkgs = Get-ChildItem $ArtifactsDir -Filter '*.nupkg'
 if ($pkgs.Count -lt 4) { throw "Expected >=4 nupkgs in $ArtifactsDir, found $($pkgs.Count)" }
 Write-Output "Packed:`n$($pkgs.Name -join "`n")"
 
+# Same version (1.0.0) is re-packed on every run: drop cached copies so consumers get the new DLL/targets.
+$globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+
 function Assert-Woven([string]$Dll, [string]$TypeName, [string[]]$MustHaveMethods, [string[]]$MustNotHaveMethods) {
   if (-not (Test-Path $Dll)) { throw "missing $Dll" }
   $bytes = [IO.File]::ReadAllBytes($Dll)
