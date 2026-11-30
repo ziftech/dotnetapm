@@ -114,3 +114,10 @@ The Windows pack/verify workflow lives at [`build/ci.windows.yml`](../build/ci.w
 ```powershell
 ./scripts/Pack-And-Verify.ps1 -Configuration Release
 ```
+
+## Related guides
+
+- [How to get the packages](nuget-how-to-get.md) — pack, feed, install split
+- [WCF + ASP.NET estate](wcf-aspnet-nuget-guide.md) — dual-host layout, kill switch, verification
+- [Setup guide](customer-setup-guide.md) — full pilot walkthrough
+- [Compatibility matrix](compatibility-matrix.md)

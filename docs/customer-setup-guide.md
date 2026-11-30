@@ -53,7 +53,7 @@ One engineer builds the packages and publishes them to the internal feed. Applic
 | Package | Install it in | Needed? |
 | --- | --- | --- |
 | `Contoso.Observability` | Every business library you want traced | Yes |
-| `Contoso.Observability.Web` | The IIS web application (or WCF host) | Yes for web apps |
+| `Contoso.Observability.Web` | The ASP.NET / IIS web application only (not a non-HTTP WCF host) | Yes for ASP.NET UI hosts |
 | `Contoso.Observability.Log4Net` | The application that configures log4net | Only if you use log4net |
 | `Contoso.Observability.NLog` | The application that configures NLog | Only if you use NLog |
 
@@ -227,8 +227,9 @@ Sampling rate and the span limit can also be changed centrally in Kibana under *
 | Application type | Approach | Code change |
 | --- | --- | --- |
 | ASP.NET MVC / Web API with source | This guide | None |
-| WCF service hosted in IIS | This guide; the pilot will confirm transaction naming per operation | None |
-| WCF service hosted as a Windows service | This guide with `ContosoTraceStartTransactions=true` | None |
+| WCF service hosted in IIS | This guide; agent owns the root — keep `ContosoTraceStartTransactions=false` on libraries | None |
+| WCF service hosted as a Windows service | Agent in `App.config`; weave libraries with `StartTransactions=false`. Do **not** install `.Web`. See [wcf-aspnet-nuget-guide.md](wcf-aspnet-nuget-guide.md) | None |
+| Worker with no agent root transaction | Set `ContosoTraceStartTransactions=true` in that worker project only | None |
 | Application without source code | Agent only: requests, SQL, HTTP calls, errors; no business-method spans | None |
 | Angular front end | Elastic RUM agent, linked to the back-end trace | A few lines in the app module |
 | Classic ASP | IIS logs and IIS metrics | None |
@@ -239,4 +240,4 @@ Sampling rate and the span limit can also be changed centrally in Kibana under *
 - Keep the agent and the package on the same Elastic APM version (1.34.7). Upgrade both together.
 - Business failures returned as a value (for example a response object with a failure flag) are not reported as errors; only exceptions are.
 
-Related: [NuGet quickstart (reference)](nuget-quickstart.md) · [Compatibility matrix](compatibility-matrix.md)
+Related: [How to get the packages](nuget-how-to-get.md) · [WCF + ASP.NET estate guide](wcf-aspnet-nuget-guide.md) · [NuGet quickstart (reference)](nuget-quickstart.md) · [Compatibility matrix](compatibility-matrix.md)
