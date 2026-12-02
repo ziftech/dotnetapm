@@ -31,11 +31,15 @@
       <_ContosoGenLines Include="[assembly: Trace(NamespaceFilter = @&quot;$(_ContosoNs)&quot;, TypeNameFilter = @&quot;$(_ContosoTy)&quot;, MethodNameFilter = @&quot;$(_ContosoMe)&quot;, StartTransactions = $(_ContosoStart), AttributeTargetMemberAttributes = MulticastAttributes.$(_ContosoVis))]" />
     </ItemGroup>
 
+    <!-- VB: nearly every Framework .vbproj has project-level Imports System.Diagnostics.
+         Bare &lt;Trace(...)&gt; then binds to System.Diagnostics.Trace (not an Attribute) → BC31504,
+         and every named arg (including Contoso-only StartTransactions) → BC30661.
+         Emit Global.…TraceAttribute so lookup cannot collide. -->
     <ItemGroup Condition="'$(Language)' == 'VB'">
       <_ContosoGenLines Include="' &lt;auto-generated /&gt;" />
       <_ContosoGenLines Include="Imports Contoso.Observability" />
       <_ContosoGenLines Include="Imports MethodBoundaryAspect.Fody.Attributes" />
-      <_ContosoGenLines Include="&lt;Assembly: Trace(NamespaceFilter:=&quot;$(_ContosoNs)&quot;, TypeNameFilter:=&quot;$(_ContosoTy)&quot;, MethodNameFilter:=&quot;$(_ContosoMe)&quot;, StartTransactions:=$(_ContosoStart), AttributeTargetMemberAttributes:=MulticastAttributes.$(_ContosoVis))&gt;" />
+      <_ContosoGenLines Include="&lt;Assembly: Global.Contoso.Observability.TraceAttribute(NamespaceFilter:=&quot;$(_ContosoNs)&quot;, TypeNameFilter:=&quot;$(_ContosoTy)&quot;, MethodNameFilter:=&quot;$(_ContosoMe)&quot;, StartTransactions:=$(_ContosoStart), AttributeTargetMemberAttributes:=Global.MethodBoundaryAspect.Fody.Attributes.MulticastAttributes.$(_ContosoVis))&gt;" />
     </ItemGroup>
 
     <WriteLinesToFile File="$(ContosoTraceGeneratedFile)"

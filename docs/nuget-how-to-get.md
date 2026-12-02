@@ -4,7 +4,7 @@ Community sample (MIT) that weaves **business-method spans** into .NET Framework
 
 Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm)
 
-## Packages (v1.0.0)
+## Packages (v1.0.1)
 
 | Package | Role |
 |---|---|
@@ -31,10 +31,10 @@ Consume the local feed:
 
 ```powershell
 # packages.config
-nuget install Contoso.Observability -Version 1.0.0 -Source .\artifacts
+nuget install Contoso.Observability -Version 1.0.1 -Source .\artifacts
 
 # or PackageReference
-dotnet add package Contoso.Observability --version 1.0.0 --source .\artifacts
+dotnet add package Contoso.Observability --version 1.0.1 --source .\artifacts
 ```
 
 Or publish the `.nupkg` files from `./artifacts` to your private NuGet feed and install from there (`-Source <your-feed>`).

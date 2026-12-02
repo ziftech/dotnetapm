@@ -8,8 +8,9 @@ $outDir = Join-Path $root 'results\nuget-zero-code'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 Write-Output '=== Ensure nupkg ==='
-$nupkg = Join-Path $root 'artifacts\Contoso.Observability.1.0.0.nupkg'
-# Same version (1.0.0) is re-packed on every run: drop cached copies so consumers get the new DLL/targets.
+$ContosoObsVer = '1.0.1'
+$nupkg = Join-Path $root "artifacts\Contoso.Observability.$ContosoObsVer.nupkg"
+# Drop cached copies so consumers get the new DLL/targets.
 $globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
 Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 if (-not (Test-Path $nupkg)) {
@@ -35,7 +36,7 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
     @"
 <?xml version="1.0" encoding="utf-8"?>
 <packages>
-  <package id="Contoso.Observability" version="1.0.0" targetFramework="net48" />
+  <package id="Contoso.Observability" version="$ContosoObsVer" targetFramework="net48" />
 </packages>
 "@ | Set-Content $pc -Encoding UTF8
   } else {
@@ -43,14 +44,14 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
     if (-not ($xml.packages.package | Where-Object { $_.id -eq 'Contoso.Observability' })) {
       $n = $xml.CreateElement('package')
       $n.SetAttribute('id', 'Contoso.Observability')
-      $n.SetAttribute('version', '1.0.0')
+      $n.SetAttribute('version', $ContosoObsVer)
       $n.SetAttribute('targetFramework', 'net48')
       $xml.packages.AppendChild($n) | Out-Null
       $xml.Save($pc)
     }
   }
 
-  & $nuget install Contoso.Observability -Version 1.0.0 -OutputDirectory $pkgDir -Source $feed -NonInteractive
+  & $nuget install Contoso.Observability -Version $ContosoObsVer -OutputDirectory $pkgDir -Source $feed -NonInteractive
   if ($LASTEXITCODE -ne 0) { throw "nuget install failed for $ProjectDir" }
 
   # Strip hand-written Trace / FodyWeavers
@@ -61,8 +62,8 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
     if (-not (Test-Path $asm)) { continue }
     $t = Get-Content $asm -Raw
     $t = [regex]::Replace($t, '(?s)// BEGIN_WEAVE.*?// END_WEAVE', '')
-    $t = [regex]::Replace($t, "(?s)<Assembly:\s*Trace\([^)]*\)>", '')
-    $t = [regex]::Replace($t, "(?s)\[assembly:\s*Trace\([^\]]*\)\]", '')
+    $t = [regex]::Replace($t, "(?s)<Assembly:\s*(?:Global\.)?(?:Contoso\.Observability\.)?Trace(?:Attribute)?\([^)]*\)>", '')
+    $t = [regex]::Replace($t, "(?s)\[assembly:\s*(?:Contoso\.Observability\.)?Trace(?:Attribute)?\([^\]]*\)\]", '')
     $t = $t -replace 'using Contoso\.Observability;\r?\n', ''
     $t = $t -replace 'using MethodBoundaryAspect\.Fody\.Attributes;\r?\n', ''
     $t = $t -replace 'Imports Contoso\.Observability\r?\n', ''
@@ -83,7 +84,7 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
   if ($proj -notmatch 'Contoso\.Observability\.props') {
     $early = @"
   <Import Project="packages\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props" Condition="Exists('packages\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props')" />
-  <Import Project="packages\Contoso.Observability.1.0.0\build\Contoso.Observability.props" Condition="Exists('packages\Contoso.Observability.1.0.0\build\Contoso.Observability.props')" />
+  <Import Project="packages\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props" Condition="Exists('packages\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props')" />
 "@
     $proj = $proj -replace '(<Import Project="\$\(MSBuildExtensionsPath\)\\\$\(MSBuildToolsVersion\)\\Microsoft\.Common\.props"[^/]*/>)', "`$1`r`n$early"
     if ($proj -notmatch 'ContosoTraceTypeFilter') {
@@ -95,7 +96,7 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
     $tail = @"
   <ItemGroup>
     <Reference Include="Contoso.Observability">
-      <HintPath>packages\Contoso.Observability.1.0.0\lib\net462\Contoso.Observability.dll</HintPath>
+      <HintPath>packages\Contoso.Observability.$ContosoObsVer\lib\net462\Contoso.Observability.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="MethodBoundaryAspect">
@@ -112,7 +113,7 @@ function Convert-LibToPackage([string]$ProjectDir, [string]$ProjFile, [string]$T
     </Reference>
   </ItemGroup>
   <Import Project="packages\Fody.6.8.2\build\Fody.targets" Condition="Exists('packages\Fody.6.8.2\build\Fody.targets')" />
-  <Import Project="packages\Contoso.Observability.1.0.0\build\Contoso.Observability.targets" Condition="Exists('packages\Contoso.Observability.1.0.0\build\Contoso.Observability.targets')" />
+  <Import Project="packages\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.targets" Condition="Exists('packages\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.targets')" />
 </Project>
 "@
     $proj = $proj -replace '</Project>', $tail
@@ -194,7 +195,7 @@ Generated: $([DateTime]::UtcNow.ToString('o')) (UTC)
 
 ## Package install (lab)
 
-- Contoso.Shipments.Business and Contoso.Shipments.LegacyVb consume **Contoso.Observability 1.0.0** from ``./artifacts`` (no hand-written ``[assembly: Trace]``, package generates the attribute).
+- Contoso.Shipments.Business and Contoso.Shipments.LegacyVb consume **Contoso.Observability $ContosoObsVer** from ``./artifacts`` (no hand-written ``[assembly: Trace]``, package generates the attribute).
 - FodyWeavers.xml restored as ``<MethodBoundaryAspect />`` only; Contoso props/targets drive filters (``ContosoTraceTypeFilter=Service$``).
 
 ## Weave

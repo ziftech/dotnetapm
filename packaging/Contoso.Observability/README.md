@@ -20,6 +20,10 @@ Adds build-time business-method spans to .NET Framework class libraries (C# / VB
 | `ContosoTraceStartTransactions` | `false` | Allow aspect to start root txs (workers) |
 | `ContosoTraceSkipGeneration` | `false` | Skip generated `[assembly: Trace]` if you author it yourself |
 
+### VB.NET note (1.0.1+)
+
+Generated `ContosoTrace.g.vb` uses `Global.Contoso.Observability.TraceAttribute`. Do not shorten that to bare `Trace`: Framework VB projects almost always have project-level `Imports System.Diagnostics`, and bare `Trace` binds to `System.Diagnostics.Trace` → BC31504 / BC30661.
+
 ## Runtime appSettings
 
 - `Contoso:Trace:Enabled` — kill switch without rebuild

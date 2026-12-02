@@ -50,16 +50,18 @@ HTTP request
 ### VB.NET filter example (`My Project/AssemblyInfo.vb`)
 
 ```vb
-<Assembly: Trace(
+' Global.…TraceAttribute — bare Trace collides with System.Diagnostics.Trace (BC31504)
+' on typical VB projects that Import System.Diagnostics.
+<Assembly: Global.Contoso.Observability.TraceAttribute(
     NamespaceFilter:="^Contoso\.Shipments\.LegacyVb",
     TypeNameFilter:="Service$",
     MethodNameFilter:="^(?!MoveNext$|SetStateMachine$).+",
-    AttributeTargetMemberAttributes:=MulticastAttributes.Public)>
+    AttributeTargetMemberAttributes:=Global.MethodBoundaryAspect.Fody.Attributes.MulticastAttributes.Public)>
 ```
 
 The VB sample is `src/Contoso.Shipments.LegacyVb` (`LegacyShipmentService`). Method bodies contain no APM API calls. Checkout calls `EnrichQuoteNote`, so the waterfall shows `LegacyShipmentService.*` next to the C# `ShipmentService.*` spans under the **ShipmentsWeb** service (VB is not a separate APM service).
 
-> **VB on .NET Framework 4.8:** use MethodBoundaryAspect.Fody **3.6.0** (earlier 2.x builds can fail VB attribute resolution). Keep explicit `mscorlib` and `System` references on Framework VB projects so Fody can resolve `System.Object`.
+> **VB on .NET Framework 4.8:** use MethodBoundaryAspect.Fody **3.6.0** (earlier 2.x builds can fail VB attribute resolution). Keep explicit `mscorlib` and `System` references on Framework VB projects so Fody can resolve `System.Object`. Contoso.Observability **1.0.1+** generates `Global.Contoso.Observability.TraceAttribute` so project-level `Imports System.Diagnostics` cannot bind bare `Trace` to `System.Diagnostics.Trace` (BC31504 / BC30661).
 
 ---
 

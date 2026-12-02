@@ -2,7 +2,7 @@
 <package>
   <metadata>
     <id>Contoso.Observability</id>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <authors>Contoso Lab</authors>
     <description>Build-time business-method spans for .NET Framework.</description>
     <dependencies>

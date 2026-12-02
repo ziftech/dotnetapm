@@ -23,13 +23,13 @@ if ($t -notmatch 'Include="mscorlib"') {
 if ($t -notmatch 'MethodBoundaryAspect\.Fody\.props') {
   $early = @"
   <Import Project="packages\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props" Condition="Exists('packages\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props')" />
-  <Import Project="packages\Contoso.Observability.1.0.0\build\Contoso.Observability.props" Condition="Exists('packages\Contoso.Observability.1.0.0\build\Contoso.Observability.props')" />
+  <Import Project="packages\Contoso.Observability.1.0.1\build\Contoso.Observability.props" Condition="Exists('packages\Contoso.Observability.1.0.1\build\Contoso.Observability.props')" />
 "@
   $t = $t -replace '(<Import Project="\$\(MSBuildExtensionsPath\)\\\$\(MSBuildToolsVersion\)\\Microsoft\.Common\.props"[^/]*/>)', "`$1`r`n$early"
   $tail = @"
   <ItemGroup>
     <Reference Include="Contoso.Observability">
-      <HintPath>packages\Contoso.Observability.1.0.0\lib\net462\Contoso.Observability.dll</HintPath>
+      <HintPath>packages\Contoso.Observability.1.0.1\lib\net462\Contoso.Observability.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="MethodBoundaryAspect">
@@ -46,7 +46,7 @@ if ($t -notmatch 'MethodBoundaryAspect\.Fody\.props') {
     </Reference>
   </ItemGroup>
   <Import Project="packages\Fody.6.8.2\build\Fody.targets" Condition="Exists('packages\Fody.6.8.2\build\Fody.targets')" />
-  <Import Project="packages\Contoso.Observability.1.0.0\build\Contoso.Observability.targets" Condition="Exists('packages\Contoso.Observability.1.0.0\build\Contoso.Observability.targets')" />
+  <Import Project="packages\Contoso.Observability.1.0.1\build\Contoso.Observability.targets" Condition="Exists('packages\Contoso.Observability.1.0.1\build\Contoso.Observability.targets')" />
 </Project>
 "@
   $t = $t -replace '</Project>', $tail

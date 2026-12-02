@@ -11,7 +11,7 @@ Add the package, rebuild, and business methods in your DLLs appear as spans unde
 **packages.config**
 
 ```text
-nuget install Contoso.Observability -Version 1.0.0 -Source <your-feed>
+nuget install Contoso.Observability -Version 1.0.1 -Source <your-feed>
 ```
 
 Ensure Fody / MethodBoundaryAspect build imports are present (the package ships `build/*.props` and `build/*.targets`).
@@ -19,7 +19,7 @@ Ensure Fody / MethodBoundaryAspect build imports are present (the package ships 
 **PackageReference**
 
 ```bash
-dotnet add package Contoso.Observability --version 1.0.0
+dotnet add package Contoso.Observability --version 1.0.1
 ```
 
 For IIS apps without source edits to controllers, also install `Contoso.Observability.Web` and register `ApmContextHttpModule` (XDT for packages.config; copy the snippet from that package README for PackageReference).
