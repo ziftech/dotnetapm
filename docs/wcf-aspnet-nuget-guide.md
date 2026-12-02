@@ -32,10 +32,10 @@ Publish the nupkgs from `./artifacts` to your **private NuGet feed**, then insta
 
 ```powershell
 # packages.config
-nuget install Contoso.Observability -Version 1.0.0 -Source <your-feed>
+nuget install Contoso.Observability -Version 1.0.1 -Source <your-feed>
 
 # PackageReference
-dotnet add package Contoso.Observability --version 1.0.0 --source <your-feed>
+dotnet add package Contoso.Observability --version 1.0.1 --source <your-feed>
 ```
 
 ---

@@ -57,7 +57,7 @@ One engineer builds the packages and publishes them to the internal feed. Applic
 | `Contoso.Observability.Log4Net` | The application that configures log4net | Only if you use log4net |
 | `Contoso.Observability.NLog` | The application that configures NLog | Only if you use NLog |
 
-Keep the package names and version 1.0.0 for the pilot. Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
+Keep the package names and version **1.0.1** for the pilot (1.0.1 fixes VB `ContosoTrace.g.vb` binding to `System.Diagnostics.Trace`). Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
 
 ## Step 2: Add the package to your business libraries
 

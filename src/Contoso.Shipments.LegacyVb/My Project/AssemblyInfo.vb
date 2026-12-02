@@ -12,8 +12,10 @@ Imports MethodBoundaryAspect.Fody.Attributes
 
 ' Same pattern as Contoso.Shipments.Business (C#): one assembly-level Trace attribute.
 ' Public methods on *Service types are woven — method bodies stay free of APM calls.
-<Assembly: Trace(
+' Use Global.…TraceAttribute: project Imports System.Diagnostics makes bare Trace bind to
+' System.Diagnostics.Trace (BC31504) instead of Contoso.Observability.TraceAttribute.
+<Assembly: Global.Contoso.Observability.TraceAttribute(
     NamespaceFilter:="^Contoso\.Shipments\.LegacyVb",
     TypeNameFilter:="Service$",
     MethodNameFilter:="^(?!MoveNext$|SetStateMachine$).+",
-    AttributeTargetMemberAttributes:=MulticastAttributes.Public)>
+    AttributeTargetMemberAttributes:=Global.MethodBoundaryAspect.Fody.Attributes.MulticastAttributes.Public)>

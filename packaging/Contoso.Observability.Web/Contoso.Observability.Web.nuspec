@@ -6,7 +6,7 @@
     <authors>Contoso Lab</authors>
     <description>ASP.NET HTTP module for Contoso Observability.</description>
     <dependencies>
-      <dependency id="Contoso.Observability" version="1.0.0" />
+      <dependency id="Contoso.Observability" version="1.0.1" />
     </dependencies>
   </metadata>
   <files>

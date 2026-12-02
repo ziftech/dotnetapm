@@ -77,7 +77,9 @@ $pkgs = Get-ChildItem $ArtifactsDir -Filter '*.nupkg'
 if ($pkgs.Count -lt 4) { throw "Expected >=4 nupkgs in $ArtifactsDir, found $($pkgs.Count)" }
 Write-Output "Packed:`n$($pkgs.Name -join "`n")"
 
-# Same version (1.0.0) is re-packed on every run: drop cached copies so consumers get the new DLL/targets.
+# Contoso.Observability package version (keep in sync with packaging/.../Contoso.Observability.nuspec).
+$ContosoObsVer = '1.0.1'
+# Drop cached copies so consumers get the new DLL/targets on every pack.
 $globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
 Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
@@ -173,9 +175,9 @@ function Ensure-OldStyleImports([string]$CsprojPath, [string]$PackagesRoot) {
   }
   if ($text -match 'Contoso\.Observability\.props') { return }
 
-  $importContosoProps = "  <Import Project=`"$PackagesRoot\Contoso.Observability.1.0.0\build\Contoso.Observability.props`" Condition=`"Exists('$PackagesRoot\Contoso.Observability.1.0.0\build\Contoso.Observability.props')`" />"
+  $importContosoProps = "  <Import Project=`"$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props`" Condition=`"Exists('$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props')`" />"
   $importMbaProps = "  <Import Project=`"$PackagesRoot\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props`" Condition=`"Exists('$PackagesRoot\MethodBoundaryAspect.Fody.3.6.0\build\MethodBoundaryAspect.Fody.props')`" />"
-  $importContosoTargets = "  <Import Project=`"$PackagesRoot\Contoso.Observability.1.0.0\build\Contoso.Observability.targets`" Condition=`"Exists('$PackagesRoot\Contoso.Observability.1.0.0\build\Contoso.Observability.targets')`" />"
+  $importContosoTargets = "  <Import Project=`"$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.targets`" Condition=`"Exists('$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.targets')`" />"
   $importFody = "  <Import Project=`"$PackagesRoot\Fody.6.8.2\build\Fody.targets`" Condition=`"Exists('$PackagesRoot\Fody.6.8.2\build\Fody.targets')`" />"
   $projDir = Split-Path $CsprojPath
   $weavers = Join-Path $projDir 'FodyWeavers.xml'
@@ -190,7 +192,7 @@ function Ensure-OldStyleImports([string]$CsprojPath, [string]$PackagesRoot) {
   $refs = @"
   <ItemGroup>
     <Reference Include="Contoso.Observability">
-      <HintPath>$PackagesRoot\Contoso.Observability.1.0.0\lib\net462\Contoso.Observability.dll</HintPath>
+      <HintPath>$PackagesRoot\Contoso.Observability.$ContosoObsVer\lib\net462\Contoso.Observability.dll</HintPath>
       <Private>True</Private>
     </Reference>
     <Reference Include="MethodBoundaryAspect">
@@ -228,8 +230,8 @@ $csPkg = Join-Path $csDir 'packages'
 if (Test-Path $csPkg) { Remove-Item $csPkg -Recurse -Force }
 Remove-Item (Join-Path $csDir 'FodyWeavers.xml') -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $csPkg | Out-Null
-Ensure-PackagesConfigRef $csDir 'Contoso.Observability' '1.0.0'
-& $nuget install Contoso.Observability -Version 1.0.0 -OutputDirectory $csPkg -Source $feed -NonInteractive
+Ensure-PackagesConfigRef $csDir 'Contoso.Observability' $ContosoObsVer
+& $nuget install Contoso.Observability -Version $ContosoObsVer -OutputDirectory $csPkg -Source $feed -NonInteractive
 if ($LASTEXITCODE -ne 0) { throw 'nuget install Contoso.Observability (CleanCsLib) failed' }
 Ensure-OldStyleImports (Join-Path $csDir 'CleanCsLib.csproj') 'packages'
 & $msbuild (Join-Path $csDir 'CleanCsLib.csproj') /p:Configuration=$Configuration /v:m
@@ -242,12 +244,21 @@ $vbPkg = Join-Path $vbDir 'packages'
 if (Test-Path $vbPkg) { Remove-Item $vbPkg -Recurse -Force }
 Remove-Item (Join-Path $vbDir 'FodyWeavers.xml') -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $vbPkg | Out-Null
-Ensure-PackagesConfigRef $vbDir 'Contoso.Observability' '1.0.0'
-& $nuget install Contoso.Observability -Version 1.0.0 -OutputDirectory $vbPkg -Source $feed -NonInteractive
+Ensure-PackagesConfigRef $vbDir 'Contoso.Observability' $ContosoObsVer
+& $nuget install Contoso.Observability -Version $ContosoObsVer -OutputDirectory $vbPkg -Source $feed -NonInteractive
 if ($LASTEXITCODE -ne 0) { throw 'nuget install Contoso.Observability (CleanVbLib) failed' }
 Ensure-OldStyleImports (Join-Path $vbDir 'CleanVbLib.vbproj') 'packages'
 & $msbuild (Join-Path $vbDir 'CleanVbLib.vbproj') /p:Configuration=$Configuration /v:m
 if ($LASTEXITCODE -ne 0) { throw 'CleanVbLib build failed' }
+$genVb = Get-ChildItem $vbDir -Recurse -Filter 'ContosoTrace.g.vb' | Select-Object -First 1
+if (-not $genVb) { throw 'ContosoTrace.g.vb not generated for CleanVbLib' }
+$genVbText = Get-Content $genVb.FullName -Raw
+if ($genVbText -notmatch 'Global\.Contoso\.Observability\.TraceAttribute') {
+  throw "CleanVbLib ContosoTrace.g.vb must emit Global.Contoso.Observability.TraceAttribute to avoid System.Diagnostics.Trace (got:`n$genVbText)"
+}
+if ($genVbText -match '<Assembly:\s*Trace\(') {
+  throw 'CleanVbLib ContosoTrace.g.vb still uses bare Trace (collides with System.Diagnostics.Trace under Imports System.Diagnostics)'
+}
 Assert-Woven (Join-Path $vbDir "bin\$Configuration\CleanVbLib.dll") 'CleanVbLib.CleanService' @('Ping','PingAsync','Boom') @('get_Value','.ctor')
 
 # --- CleanSdkLib (PackageReference) ---
@@ -266,7 +277,7 @@ $nugetConfig = @"
 Set-Content -Path (Join-Path $sdkDir 'nuget.config') -Value $nugetConfig -Encoding UTF8
 Push-Location $sdkDir
 try {
-  & dotnet add package Contoso.Observability --version 1.0.0 --source $ArtifactsDir
+  & dotnet add package Contoso.Observability --version $ContosoObsVer --source $ArtifactsDir
   if ($LASTEXITCODE -ne 0) { throw 'dotnet add Contoso.Observability failed' }
   & dotnet build $sdkProj -c $Configuration
   if ($LASTEXITCODE -ne 0) { throw 'CleanSdkLib build failed' }
