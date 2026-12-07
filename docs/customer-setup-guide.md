@@ -169,6 +169,8 @@ Settings go in the config file of the process that runs the code: the IIS site's
 
 **Log correlation (optional)**
 
+Full walkthrough, including the Elastic connection and log shipping with Elastic Agent: [APM config + log correlation](apm-config-and-log-correlation.md).
+
 Install the log4net or NLog package in the application and add the trace ID to the log pattern. In Kibana you can then jump from a trace to its log lines.
 
 - log4net (version 2.0.17 or later): register the converter in the layout, then use it in the pattern:
@@ -241,4 +243,4 @@ Sampling rate and the span limit can also be changed centrally in Kibana under *
 - Keep the agent and the package on the same Elastic APM version (1.34.7). Upgrade both together.
 - Business failures returned as a value (for example a response object with a failure flag) are not reported as errors; only exceptions are.
 
-Related: [How to get the packages](nuget-how-to-get.md) · [WCF + ASP.NET estate guide](wcf-aspnet-nuget-guide.md) · [NuGet quickstart (reference)](nuget-quickstart.md) · [Compatibility matrix](compatibility-matrix.md)
+Related: [How to get the packages](nuget-how-to-get.md) · [APM config + log correlation](apm-config-and-log-correlation.md) · [WCF + ASP.NET estate guide](wcf-aspnet-nuget-guide.md) · [NuGet quickstart (reference)](nuget-quickstart.md) · [Compatibility matrix](compatibility-matrix.md)

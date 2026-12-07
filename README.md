@@ -2,7 +2,7 @@
 
 Public deck: **[Contoso .NET APM presentation](https://ziftech.github.io/dotnetapm/)** (`preso/`)
 
-Adopting the NuGet package in your own apps: **[Setup guide](docs/customer-setup-guide.md)** · [How to get the packages](docs/nuget-how-to-get.md) · [WCF + ASP.NET guide](docs/wcf-aspnet-nuget-guide.md) · [Quickstart reference](docs/nuget-quickstart.md) · [Compatibility matrix](docs/compatibility-matrix.md)
+Adopting the NuGet package in your own apps: **[Setup guide](docs/customer-setup-guide.md)** · [How to get the packages](docs/nuget-how-to-get.md) · [WCF + ASP.NET guide](docs/wcf-aspnet-nuget-guide.md) · [APM config + log correlation](docs/apm-config-and-log-correlation.md) · [Quickstart reference](docs/nuget-quickstart.md) · [Compatibility matrix](docs/compatibility-matrix.md)
 
 .NET Framework 4.8 estate with old-style `.csproj` + `packages.config`:
 
