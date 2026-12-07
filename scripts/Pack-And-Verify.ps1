@@ -78,7 +78,7 @@ if ($pkgs.Count -lt 4) { throw "Expected >=4 nupkgs in $ArtifactsDir, found $($p
 Write-Output "Packed:`n$($pkgs.Name -join "`n")"
 
 # Contoso.Observability package version (keep in sync with packaging/.../Contoso.Observability.nuspec).
-$ContosoObsVer = '1.0.1'
+$ContosoObsVer = '1.0.2'
 # Drop cached copies so consumers get the new DLL/targets on every pack.
 $globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
 Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
@@ -151,7 +151,7 @@ function Assert-Woven([string]$Dll, [string]$TypeName, [string[]]$MustHaveMethod
   Write-Output "WEAVE_OK $Dll"
 }
 
-function Ensure-PackagesConfigRef([string]$ProjectDir, [string]$PackageId, [string]$Version) {
+function Ensure-PackagesConfigRef([string]$ProjectDir, [string]$PackageId, [string]$Version, [string]$TargetFramework = 'net48') {
   $pc = Join-Path $ProjectDir 'packages.config'
   $xml = [xml](Get-Content $pc -Raw)
   $existing = $xml.packages.package | Where-Object { $_.id -eq $PackageId }
@@ -159,20 +159,15 @@ function Ensure-PackagesConfigRef([string]$ProjectDir, [string]$PackageId, [stri
     $node = $xml.CreateElement('package')
     $node.SetAttribute('id', $PackageId)
     $node.SetAttribute('version', $Version)
-    $node.SetAttribute('targetFramework', 'net48')
+    $node.SetAttribute('targetFramework', $TargetFramework)
     $xml.packages.AppendChild($node) | Out-Null
     $xml.Save($pc)
   }
 }
 
 function Ensure-OldStyleImports([string]$CsprojPath, [string]$PackagesRoot) {
+  # No mscorlib injection here: the package targets must handle VB projects that lack it (VS template default).
   $text = Get-Content $CsprojPath -Raw
-  # VB Fody needs an explicit mscorlib reference or it fails resolving System.Object.
-  if ($CsprojPath -match '\.vbproj$' -and $text -notmatch 'Include="mscorlib"') {
-    $text = $text -replace '<Reference Include="System" />', "<Reference Include=`"mscorlib`" />`r`n    <Reference Include=`"System`" />"
-    Set-Content -Path $CsprojPath -Value $text -Encoding UTF8
-    $text = Get-Content $CsprojPath -Raw
-  }
   if ($text -match 'Contoso\.Observability\.props') { return }
 
   $importContosoProps = "  <Import Project=`"$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props`" Condition=`"Exists('$PackagesRoot\Contoso.Observability.$ContosoObsVer\build\Contoso.Observability.props')`" />"
@@ -224,6 +219,24 @@ function Ensure-OldStyleImports([string]$CsprojPath, [string]$PackagesRoot) {
 
 $feed = "$ArtifactsDir;https://api.nuget.org/v3/index.json"
 
+# lib/net462 must hold assemblies built for <= 4.6.2, or 4.6.2 consumers drop the reference (MSB3274 → BC30002).
+foreach ($proj in $obsProjects) {
+  $name = [IO.Path]::GetFileNameWithoutExtension($proj)
+  $dll = Join-Path (Split-Path $proj) "bin\$Configuration\$name.dll"
+  $tfa = [Reflection.CustomAttributeData]::GetCustomAttributes([Reflection.Assembly]::ReflectionOnlyLoadFrom($dll)) |
+    Where-Object { $_.AttributeType.Name -eq 'TargetFrameworkAttribute' } | ForEach-Object { $_.ConstructorArguments[0].Value }
+  if ($tfa -ne '.NETFramework,Version=v4.6.2') { throw "TFM_FAIL $name.dll targets '$tfa' but ships in lib/net462" }
+  Write-Output "TFM_OK $name.dll $tfa"
+}
+
+# Hosted runners and the lab VM may lack the 4.6.2 targeting pack; fall back to the restored reference-assemblies package.
+$net462Args = @()
+if (-not (Test-Path "${env:ProgramFiles(x86)}\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.6.2\mscorlib.dll")) {
+  $refPack = Join-Path $root 'packages\Microsoft.NETFramework.ReferenceAssemblies.net462.1.0.3\build\'
+  if (-not (Test-Path "$refPack.NETFramework\v4.6.2\mscorlib.dll")) { throw "4.6.2 reference assemblies missing (expected restore of $refPack)" }
+  $net462Args = @("/p:TargetFrameworkRootPath=$refPack")
+}
+
 # --- CleanCsLib (packages.config) ---
 $csDir = Join-Path $root 'samples\CleanCsLib'
 $csPkg = Join-Path $csDir 'packages'
@@ -260,6 +273,24 @@ if ($genVbText -match '<Assembly:\s*Trace\(') {
   throw 'CleanVbLib ContosoTrace.g.vb still uses bare Trace (collides with System.Diagnostics.Trace under Imports System.Diagnostics)'
 }
 Assert-Woven (Join-Path $vbDir "bin\$Configuration\CleanVbLib.dll") 'CleanVbLib.CleanService' @('Ping','PingAsync','Boom') @('get_Value','.ctor')
+
+# --- CleanVbLib462 (old-style VB, packages.config, .NET 4.6.2, VS-template references without mscorlib) ---
+$vb462Dir = Join-Path $root 'samples\CleanVbLib462'
+$vb462Pkg = Join-Path $vb462Dir 'packages'
+if (Test-Path $vb462Pkg) { Remove-Item $vb462Pkg -Recurse -Force }
+Remove-Item (Join-Path $vb462Dir 'FodyWeavers.xml') -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $vb462Pkg | Out-Null
+Ensure-PackagesConfigRef $vb462Dir 'Contoso.Observability' $ContosoObsVer 'net462'
+& $nuget install Contoso.Observability -Version $ContosoObsVer -OutputDirectory $vb462Pkg -Source $feed -Framework net462 -NonInteractive
+if ($LASTEXITCODE -ne 0) { throw 'nuget install Contoso.Observability (CleanVbLib462) failed' }
+$vb462Proj = Join-Path $vb462Dir 'CleanVbLib462.vbproj'
+Ensure-OldStyleImports $vb462Proj 'packages'
+if ((Get-Content $vb462Proj -Raw) -match 'Include="mscorlib"') { throw 'CleanVbLib462 must not reference mscorlib explicitly (proves the package adds it)' }
+$vb462Log = & $msbuild $vb462Proj /p:Configuration=$Configuration /v:m @net462Args 2>&1
+$vb462Log | Out-Host
+if ($LASTEXITCODE -ne 0) { throw 'CleanVbLib462 build failed' }
+if ($vb462Log -match 'MSB3274') { throw 'CleanVbLib462: MSB3274 — a lib/net462 reference was built for a newer framework' }
+Assert-Woven (Join-Path $vb462Dir "bin\$Configuration\CleanVbLib462.dll") 'CleanVbLib462.CleanService' @('Ping','PingAsync','Boom') @('get_Value','.ctor')
 
 # --- CleanSdkLib (PackageReference) ---
 $sdkDir = Join-Path $root 'samples\CleanSdkLib'

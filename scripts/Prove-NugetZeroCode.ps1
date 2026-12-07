@@ -8,7 +8,7 @@ $outDir = Join-Path $root 'results\nuget-zero-code'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 Write-Output '=== Ensure nupkg ==='
-$ContosoObsVer = '1.0.1'
+$ContosoObsVer = '1.0.2'
 $nupkg = Join-Path $root "artifacts\Contoso.Observability.$ContosoObsVer.nupkg"
 # Drop cached copies so consumers get the new DLL/targets.
 $globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }

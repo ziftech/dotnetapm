@@ -9,7 +9,9 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>Contoso.Observability</RootNamespace>
     <AssemblyName>Contoso.Observability.Web</AssemblyName>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <!-- lib/net462 in the nupkg: build against 4.6.2 so 4.6.2 consumers can resolve it (MSB3274). -->
+    <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
+    <TargetFrameworkRootPath Condition="Exists('$(MSBuildThisFileDirectory)..\..\packages\Microsoft.NETFramework.ReferenceAssemblies.net462.1.0.3\build\.NETFramework\v4.6.2')">$(MSBuildThisFileDirectory)..\..\packages\Microsoft.NETFramework.ReferenceAssemblies.net462.1.0.3\build\</TargetFrameworkRootPath>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
@@ -45,6 +47,9 @@
       <Project>{A5555555-5555-5555-5555-555555555555}</Project>
       <Name>Contoso.Observability</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
