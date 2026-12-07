@@ -4,7 +4,7 @@ Community sample (MIT) that weaves **business-method spans** into .NET Framework
 
 Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm)
 
-## Packages (v1.0.1)
+## Packages (v1.0.2)
 
 | Package | Role |
 |---|---|
@@ -13,7 +13,7 @@ Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm
 | Contoso.Observability.Log4Net | Optional — `%apm_trace_id` / `%apm_transaction_id` converters |
 | Contoso.Observability.NLog | Optional — `${ContosoApmTraceId}` / `${ContosoApmTransactionId}` layout renderers |
 
-Target: `net462` (works with .NET Framework 4.6.2+ / 4.8). Requires MSBuild 15+.
+Target: `net462` (works with .NET Framework 4.6.2+ / 4.8; 1.0.2+ assemblies are built against 4.6.2 — 1.0.1 and earlier were built against 4.8 and fail on 4.6.2 projects with MSB3274 / BC30002). Requires MSBuild 15+.
 
 ## Build / pack locally
 
@@ -31,10 +31,10 @@ Consume the local feed:
 
 ```powershell
 # packages.config
-nuget install Contoso.Observability -Version 1.0.1 -Source .\artifacts
+nuget install Contoso.Observability -Version 1.0.2 -Source .\artifacts
 
 # or PackageReference
-dotnet add package Contoso.Observability --version 1.0.1 --source .\artifacts
+dotnet add package Contoso.Observability --version 1.0.2 --source .\artifacts
 ```
 
 Or publish the `.nupkg` files from `./artifacts` to your private NuGet feed and install from there (`-Source <your-feed>`).

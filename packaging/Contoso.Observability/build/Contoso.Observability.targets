@@ -6,6 +6,19 @@
     <ContosoTraceGeneratedFile Condition="'$(ContosoTraceGeneratedFile)' == ''">$(IntermediateOutputPath)ContosoTrace.g.cs</ContosoTraceGeneratedFile>
   </PropertyGroup>
 
+  <!-- vbc adds mscorlib implicitly, so on .NET Framework VB projects it never reaches @(ReferencePath).
+       Fody builds its type system from @(ReferencePath) and then fails with "Could not find 'System.Object'".
+       C# does not need this: Microsoft.CSharp.targets passes mscorlib explicitly. -->
+  <Target Name="ContosoAddVbMscorlibReference"
+          BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(Language)' == 'VB' AND '$(TargetFrameworkIdentifier)' == '.NETFramework' AND '$(ContosoTraceAddMscorlib)' != 'false'">
+    <ItemGroup>
+      <_ContosoMscorlibRef Include="@(Reference)" Condition="'%(Identity)' == 'mscorlib' OR $([System.String]::Copy('%(Identity)').StartsWith('mscorlib,'))" />
+      <Reference Include="mscorlib" Condition="'@(_ContosoMscorlibRef)' == ''" />
+      <_ContosoMscorlibRef Remove="@(_ContosoMscorlibRef)" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="ContosoGenerateTraceAttribute"
           BeforeTargets="CoreCompile"
           Condition="'$(ContosoTraceEnabled)' == 'true' AND '$(ContosoTraceSkipGeneration)' != 'true'">

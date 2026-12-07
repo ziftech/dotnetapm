@@ -24,6 +24,11 @@ Adds build-time business-method spans to .NET Framework class libraries (C# / VB
 
 Generated `ContosoTrace.g.vb` uses `Global.Contoso.Observability.TraceAttribute`. Do not shorten that to bare `Trace`: Framework VB projects almost always have project-level `Imports System.Diagnostics`, and bare `Trace` binds to `System.Diagnostics.Trace` → BC31504 / BC30661.
 
+### .NET Framework 4.6.2 and VB/Fody (1.0.2+)
+
+- `lib/net462` assemblies are built against 4.6.2. Earlier builds targeted 4.8, so 4.6.2 projects dropped the reference (MSB3274) and failed with BC30002 on `TraceAttribute`.
+- VB projects get `<Reference Include="mscorlib" />` added at build time when missing; without it Fody fails with `Could not find 'System.Object'`. Opt out with `ContosoTraceAddMscorlib=false`.
+
 ## Runtime appSettings
 
 - `Contoso:Trace:Enabled` — kill switch without rebuild

@@ -57,7 +57,7 @@ One engineer builds the packages and publishes them to the internal feed. Applic
 | `Contoso.Observability.Log4Net` | The application that configures log4net | Only if you use log4net |
 | `Contoso.Observability.NLog` | The application that configures NLog | Only if you use NLog |
 
-Keep the package names and version **1.0.1** for the pilot (1.0.1 fixes VB `ContosoTrace.g.vb` binding to `System.Diagnostics.Trace`). Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
+Keep the package names and version **1.0.2** for the pilot (1.0.1 fixed VB `ContosoTrace.g.vb` binding to `System.Diagnostics.Trace`; 1.0.2 builds the assemblies against .NET Framework 4.6.2 and adds the VB `mscorlib` reference Fody needs). Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
 
 ## Step 2: Add the package to your business libraries
 
@@ -208,7 +208,8 @@ In the service's own project, set `ContosoTraceStartTransactions` to `true` so e
 | All apps under one service name | `ElasticApm:ServiceName` missing in an app | Add it to each app's `web.config` |
 | Assembly load error for `System.Diagnostics.DiagnosticSource` | Missing binding redirect | Redirect to version `8.0.0.1` in `web.config` |
 | Traces cut off on long requests | 500-span limit reached | Narrow the type filter, or exclude hot methods |
-| VB.NET project fails to build: cannot resolve `System.Object` | Build-time tracer needs an explicit mscorlib reference in VB projects | Add `<Reference Include="mscorlib" />` to the `.vbproj` (project file only, no code) |
+| VB.NET project fails to build: `Fody: Could not find 'System.Object'` | Package 1.0.1 or earlier: VB projects do not pass mscorlib to the build-time tracer | Update to 1.0.2+ (adds it automatically), or add `<Reference Include="mscorlib" />` to the `.vbproj` |
+| .NET 4.6.2 project: `BC30002 Type 'Global.Contoso.Observability.TraceAttribute' is not defined` and warning MSB3274 | Package 1.0.1 or earlier ships a DLL built for 4.8 | Update to 1.0.2+ |
 | No trace IDs in NLog lines | NLog 5 does not load extensions automatically | Register `Contoso.Observability.NLog` under `<extensions>` in `NLog.config` |
 
 ## Runtime controls and special cases
