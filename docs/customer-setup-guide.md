@@ -17,7 +17,7 @@ This repository holds the source and the package build scripts. It is a sample o
 
 ## Before you start
 
-- [ ] .NET Framework 4.6.2–4.8.1 (4.7.2+ recommended), or .NET 8 or later.
+- [ ] .NET Framework 4.6.2–4.8.1 (4.8 / 4.8.1 recommended; Microsoft ends 4.6.2 support on January 12, 2027), or .NET 8 or later (.NET 10 recommended; Microsoft ended .NET 8 and 9 support on November 10, 2026). See the [compatibility matrix](compatibility-matrix.md).
 - [ ] Visual Studio 2017+ or Build Tools (MSBuild 15+) on developer machines and the build server.
 - [ ] Elastic APM .NET agent **1.34.7** already running on the IIS servers (profiler setup). The package pins the same version; a mismatch causes assembly conflicts.
 - [ ] A place to host the packages: an internal NuGet feed (Azure Artifacts, Nexus, ProGet) or a shared folder.
