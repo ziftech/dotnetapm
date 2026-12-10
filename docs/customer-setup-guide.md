@@ -212,6 +212,7 @@ In the service's own project, set `ContosoTraceStartTransactions` to `true` so e
 | Traces cut off on long requests | 500-span limit reached | Narrow the type filter, or exclude hot methods |
 | VB.NET project fails to build: `Fody: Could not find 'System.Object'` | Package 1.0.1 or earlier: VB projects do not pass mscorlib to the build-time tracer | Update to 1.0.2+ (adds it automatically), or add `<Reference Include="mscorlib" />` to the `.vbproj` |
 | .NET 4.6.2 project: `BC30002 Type 'Global.Contoso.Observability.TraceAttribute' is not defined` and warning MSB3274 | Package 1.0.1 or earlier ships a DLL built for 4.8 | Update to 1.0.2+ |
+| `BC30456 'MethodBoundaryAspect' is not a member of 'Global'` with BC30002 / BC30661, and MSB3274 "built against v4.6.2" | Project targets .NET Framework 4.6.1 or lower, which the agent and its dependencies don't support | Retarget to 4.6.2+ (4.7.2+ recommended) and `Update-Package -Reinstall`, or don't install the package in that library |
 | No trace IDs in NLog lines | NLog 5 does not load extensions automatically | Register `Contoso.Observability.NLog` under `<extensions>` in `NLog.config` |
 
 ## Runtime controls and special cases

@@ -11,6 +11,16 @@
 | Angular v2–v16 | Elastic RUM agent (`@elastic/apm-rum-angular`), distributed tracing to the backend | A few lines in the app module |
 | Classic ASP | Not .NET: IIS logs, IIS integration, synthetic monitors | None |
 
+## .NET Framework versions
+
+| Project target | Status |
+|---|---|
+| 4.6.2 | Supported (verified by `CleanVbLib462` in Pack-And-Verify) |
+| 4.7.x, 4.8, 4.8.1 | Supported (4.7.2 and 4.8 verified). Elastic recommends 4.7.2+ |
+| 4.6.1 and lower | **Not supported.** The Elastic APM .NET agent supports .NET Framework 4.6.2–4.8.1, and Elastic.Apm, MethodBoundaryAspect.Fody and System.Diagnostics.DiagnosticSource have no lower build |
+
+Below 4.6.2 the build shows MSB3274 for Contoso.Observability, MethodBoundaryAspect, Elastic.Apm and DiagnosticSource, then BC30002 / BC30661 / BC30456 in `ContosoTrace.g.vb` (CS0246 in C#). Retarget the project to 4.6.2+ and run `Update-Package -Reinstall`, or leave that library uninstrumented. The agent still covers it at the host level.
+
 ## Risks
 
 - **"No code changes" still means a rebuild.** Vendor binaries and apps without source cannot be woven.
