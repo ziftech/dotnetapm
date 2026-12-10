@@ -15,6 +15,10 @@ Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm
 
 Targets: `net462` (.NET Framework 4.6.2 through 4.8.1) and, for Contoso.Observability 1.1.0+, `net8.0` (.NET 8 and later). Older targets (.NET Framework 4.6.1 and lower, .NET 6/7) are not supported by the Elastic APM agent or its dependencies; 1.1.0 stops their build with `CONTOSO001`. Requires MSBuild 15+ (.NET 8: SDK 8+).
 
+## Download prebuilt packages
+
+Each release on [GitHub Releases](https://github.com/ziftech/dotnetapm/releases) attaches the four `.nupkg` files built and verified by `Pack-And-Verify.ps1`. The latest is [v1.1.0](https://github.com/ziftech/dotnetapm/releases/tag/v1.1.0). Copy them to a folder or push them to your internal feed, then install with `-Source <folder-or-feed>`.
+
 ## Build / pack locally
 
 On a Windows machine with MSBuild and NuGet:

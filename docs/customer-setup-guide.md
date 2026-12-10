@@ -25,6 +25,8 @@ This repository holds the source and the package build scripts. It is a sample o
 
 ## Step 1: Build the packages once
 
+Prebuilt, verified packages are attached to each [GitHub release](https://github.com/ziftech/dotnetapm/releases) (latest: [v1.1.0](https://github.com/ziftech/dotnetapm/releases/tag/v1.1.0)). If you use them, skip to step 3 below. Build them yourself if you want to own the binaries.
+
 One engineer builds the packages and publishes them to the internal feed. Application teams only consume them.
 
 1. Clone the repository on a Windows machine with Build Tools:
