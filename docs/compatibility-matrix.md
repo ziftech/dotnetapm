@@ -18,6 +18,7 @@
 | 4.6.2 | Supported (verified by `CleanVbLib462` in Pack-And-Verify) |
 | 4.7.x, 4.8, 4.8.1 | Supported (4.7.2 and 4.8 verified). Elastic recommends 4.7.2+ |
 | 4.6.1 and lower | **Not supported.** The Elastic APM .NET agent supports .NET Framework 4.6.2–4.8.1, and Elastic.Apm, MethodBoundaryAspect.Fody and System.Diagnostics.DiagnosticSource have no lower build |
+| .NET 8 / .NET Core | **Not supported yet.** The package has only a `lib/net462` build. On `net8.0` the generated `ContosoTrace.g.cs` compiles without a reference and fails with CS0246 (`Contoso`, `TraceAttribute`, `Trace`). Use the agent's automatic instrumentation; business spans need a `net8.0` build (settings via `appsettings.json`/env vars instead of `ConfigurationManager`) |
 
 Below 4.6.2 the build shows MSB3274 for Contoso.Observability, MethodBoundaryAspect, Elastic.Apm and DiagnosticSource, then BC30002 / BC30661 / BC30456 in `ContosoTrace.g.vb` (CS0246 in C#). Retarget the project to 4.6.2+ and run `Update-Package -Reinstall`, or leave that library uninstrumented. The agent still covers it at the host level.
 
