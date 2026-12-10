@@ -6,6 +6,25 @@
     <ContosoTraceGeneratedFile Condition="'$(ContosoTraceGeneratedFile)' == ''">$(IntermediateOutputPath)ContosoTrace.g.cs</ContosoTraceGeneratedFile>
   </PropertyGroup>
 
+  <!-- lib/ holds net462 and net8.0 only. Without this check an unsupported target still runs the
+       generator below but gets no Contoso.Observability reference, and fails with BC30002 / CS0246. -->
+  <Target Name="ContosoCheckTargetFramework"
+          BeforeTargets="ResolveAssemblyReferences;ContosoGenerateTraceAttribute"
+          Condition="'$(ContosoTraceEnabled)' == 'true' AND '$(ContosoTraceSkipFrameworkCheck)' != 'true'">
+    <!-- String checks only: [MSBuild]::VersionLessThan needs MSBuild 16.5, and VS 2017 (MSBuild 15) is supported. -->
+    <PropertyGroup>
+      <_ContosoTfv>$(TargetFrameworkVersion.TrimStart('vV'))</_ContosoTfv>
+      <_ContosoTfMajor Condition="$(_ContosoTfv.Contains('.'))">$(_ContosoTfv.Substring(0, $(_ContosoTfv.IndexOf('.'))))</_ContosoTfMajor>
+      <_ContosoTfUnsupported>false</_ContosoTfUnsupported>
+      <_ContosoTfUnsupported Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' AND $([System.String]::Copy(';2.0;3.0;3.5;4.0;4.5;4.5.1;4.5.2;4.6;4.6.1;').Contains(';$(_ContosoTfv);'))">true</_ContosoTfUnsupported>
+      <_ContosoTfUnsupported Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp' AND '$(_ContosoTfMajor)' != '' AND $(_ContosoTfMajor) &lt; 8">true</_ContosoTfUnsupported>
+      <_ContosoTfUnsupported Condition="'$(TargetFrameworkIdentifier)' == '.NETStandard'">true</_ContosoTfUnsupported>
+    </PropertyGroup>
+    <Error Code="CONTOSO001"
+           Condition="'$(_ContosoTfUnsupported)' == 'true'"
+           Text="Contoso.Observability supports .NET Framework 4.6.2-4.8.1 and .NET 8+ (the Elastic APM .NET agent's range), but this project targets $(TargetFrameworkIdentifier) v$(_ContosoTfv). Retarget the project, or remove the package from it." />
+  </Target>
+
   <!-- vbc adds mscorlib implicitly, so on .NET Framework VB projects it never reaches @(ReferencePath).
        Fody builds its type system from @(ReferencePath) and then fails with "Could not find 'System.Object'".
        C# does not need this: Microsoft.CSharp.targets passes mscorlib explicitly. -->
@@ -27,6 +46,7 @@
     <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
 
     <PropertyGroup>
+      <ContosoTraceNamespaceFilter Condition="'$(ContosoTraceNamespaceFilter)' == ''">^$(RootNamespace)</ContosoTraceNamespaceFilter>
       <_ContosoNs>$([System.String]::Copy('$(ContosoTraceNamespaceFilter)').Replace('"','""'))</_ContosoNs>
       <_ContosoTy>$([System.String]::Copy('$(ContosoTraceTypeFilter)').Replace('"','""'))</_ContosoTy>
       <_ContosoMe>$([System.String]::Copy('$(ContosoTraceMethodFilter)').Replace('"','""'))</_ContosoMe>

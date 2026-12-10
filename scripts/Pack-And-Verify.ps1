@@ -53,6 +53,11 @@ foreach ($proj in $obsProjects) {
   if ($LASTEXITCODE -ne 0) { throw "msbuild failed for $proj" }
 }
 
+$net8Proj = "$root\src\Contoso.Observability.Net8\Contoso.Observability.Net8.csproj"
+Write-Output "Build $net8Proj"
+& dotnet build $net8Proj -c $Configuration
+if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $net8Proj" }
+
 New-Item -ItemType Directory -Force -Path $ArtifactsDir | Out-Null
 Get-ChildItem $ArtifactsDir -Filter '*.nupkg' -ErrorAction SilentlyContinue | Remove-Item -Force
 
@@ -77,8 +82,19 @@ $pkgs = Get-ChildItem $ArtifactsDir -Filter '*.nupkg'
 if ($pkgs.Count -lt 4) { throw "Expected >=4 nupkgs in $ArtifactsDir, found $($pkgs.Count)" }
 Write-Output "Packed:`n$($pkgs.Name -join "`n")"
 
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$obsPkg = Join-Path $ArtifactsDir 'Contoso.Observability.1.1.0.nupkg'
+$zip = [IO.Compression.ZipFile]::OpenRead($obsPkg)
+try {
+  $entries = @($zip.Entries | ForEach-Object { $_.FullName })
+  foreach ($e in @('lib/net462/Contoso.Observability.dll', 'lib/net8.0/Contoso.Observability.dll')) {
+    if ($entries -notcontains $e) { throw "PACK_FAIL $e missing from $obsPkg" }
+  }
+} finally { $zip.Dispose() }
+Write-Output 'PACK_LAYOUT_OK lib/net462 + lib/net8.0'
+
 # Contoso.Observability package version (keep in sync with packaging/.../Contoso.Observability.nuspec).
-$ContosoObsVer = '1.0.2'
+$ContosoObsVer = '1.1.0'
 # Drop cached copies so consumers get the new DLL/targets on every pack.
 $globalPkgs = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
 Get-ChildItem $globalPkgs -Directory -Filter 'contoso.observability*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
@@ -103,13 +119,16 @@ function Assert-Woven([string]$Dll, [string]$TypeName, [string[]]$MustHaveMethod
   if ($prev -contains $Dll) {
     Write-Output "  (assembly already loaded; using reflection-only heuristics via markers)"
   } else {
-    [AppDomain]::CurrentDomain.add_AssemblyResolve({
+    # .NET calls only, and removed in finally: a leftover scriptblock handler can be re-entered by
+    # later assembly loads in this process (dotnet/msbuild steps below) and overflow the stack.
+    $resolver = [ResolveEventHandler]{
       param($s, $e)
-      $name = $e.Name.Split(',')[0] + '.dll'
-      $candidate = Join-Path $dir $name
-      if (Test-Path $candidate) { return [Reflection.Assembly]::LoadFrom($candidate) }
+      $candidate = [IO.Path]::Combine($dir, $e.Name.Split(',')[0] + '.dll')
+      if ([IO.File]::Exists($candidate)) { return [Reflection.Assembly]::LoadFrom($candidate) }
       return $null
-    })
+    }.GetNewClosure()
+    [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
+    try {
     $asm = [Reflection.Assembly]::LoadFrom($Dll)
     $type = $asm.GetType($TypeName)
     if (-not $type) { throw "type $TypeName not found in $Dll" }
@@ -146,6 +165,9 @@ function Assert-Woven([string]$Dll, [string]$TypeName, [string[]]$MustHaveMethod
     $attrs = @($asm.GetCustomAttributes($false) | ForEach-Object { $_.GetType().FullName })
     if (-not ($attrs | Where-Object { $_ -like '*TraceAttribute*' })) {
       throw "WEAVE_FAIL missing TraceAttribute assembly attribute on $Dll"
+    }
+    } finally {
+      [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver)
     }
   }
   Write-Output "WEAVE_OK $Dll"
@@ -317,5 +339,48 @@ finally { Pop-Location }
 $sdkDll = Get-ChildItem "$sdkDir\bin\$Configuration" -Recurse -Filter 'CleanSdkLib.dll' | Select-Object -First 1
 if (-not $sdkDll) { throw 'CleanSdkLib.dll not found after build' }
 Assert-Woven $sdkDll.FullName 'CleanSdkLib.CleanService' @('Ping','PingAsync','Boom') @('get_Value')
+
+# --- CleanNet8App (net8.0 console, PackageReference): run it and check the spans it emits ---
+$n8Dir = Join-Path $root 'samples\CleanNet8App'
+Set-Content -Path (Join-Path $n8Dir 'nuget.config') -Value $nugetConfig -Encoding UTF8
+Push-Location $n8Dir
+try {
+  & dotnet add package Contoso.Observability --version $ContosoObsVer --source $ArtifactsDir
+  if ($LASTEXITCODE -ne 0) { throw 'dotnet add Contoso.Observability (CleanNet8App) failed' }
+  & dotnet build -c $Configuration
+  if ($LASTEXITCODE -ne 0) { throw 'CleanNet8App build failed' }
+  $n8Out = & dotnet run -c $Configuration --no-build -- activity
+  $n8Out | Out-Host
+  if ($LASTEXITCODE -ne 0 -or -not ($n8Out -match 'NET8_OK')) { throw 'CleanNet8App: expected woven spans (NET8_OK)' }
+  $env:Contoso__Trace__Enabled = 'false'
+  try {
+    $n8Off = & dotnet run -c $Configuration --no-build -- activity-disabled
+  } finally { Remove-Item Env:\Contoso__Trace__Enabled -ErrorAction SilentlyContinue }
+  $n8Off | Out-Host
+  if ($LASTEXITCODE -ne 0 -or -not ($n8Off -match 'NET8_DISABLED_OK')) { throw 'CleanNet8App: Contoso__Trace__Enabled=false must suppress spans' }
+}
+finally { Pop-Location }
+
+# --- Unsupported target: the package must stop with CONTOSO001, not BC30002 / CS0246 ---
+$unsDir = Join-Path $env:TEMP 'contoso-unsupported-net6'
+if (Test-Path $unsDir) { Remove-Item $unsDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $unsDir | Out-Null
+@'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net6.0</TargetFramework><CheckEolTargetFramework>false</CheckEolTargetFramework></PropertyGroup>
+</Project>
+'@ | Set-Content -Path (Join-Path $unsDir 'Unsupported.csproj') -Encoding UTF8
+'public class OrderService { public int Ping() => 1; }' | Set-Content -Path (Join-Path $unsDir 'OrderService.cs') -Encoding UTF8
+Set-Content -Path (Join-Path $unsDir 'nuget.config') -Value $nugetConfig -Encoding UTF8
+Push-Location $unsDir
+try {
+  & dotnet add package Contoso.Observability --version $ContosoObsVer --source $ArtifactsDir | Out-Null
+  $unsOut = & dotnet build -c $Configuration 2>&1
+  if ($LASTEXITCODE -eq 0) { throw 'net6.0 consumer built; expected CONTOSO001' }
+  if (-not ($unsOut -match 'CONTOSO001')) { $unsOut | Out-Host; throw 'net6.0 consumer failed without CONTOSO001' }
+  if ($unsOut -match 'CS0246') { throw 'net6.0 consumer still reached CS0246' }
+  Write-Output 'UNSUPPORTED_TFM_OK net6.0 -> CONTOSO001'
+}
+finally { Pop-Location }
 
 Write-Output 'PACK_AND_VERIFY_OK'

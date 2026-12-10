@@ -1,10 +1,10 @@
 # How to get Contoso.Observability
 
-Community sample (MIT) that weaves **business-method spans** into .NET Framework class libraries at build time. Not an Elastic-supported product — the adopting team owns maintenance.
+Community sample (MIT) that weaves **business-method spans** into .NET Framework and .NET 8 class libraries at build time. Not an Elastic-supported product — the adopting team owns maintenance.
 
 Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm)
 
-## Packages (v1.0.2)
+## Packages (Contoso.Observability v1.1.0)
 
 | Package | Role |
 |---|---|
@@ -13,7 +13,7 @@ Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm
 | Contoso.Observability.Log4Net | Optional — `%apm_trace_id` / `%apm_transaction_id` converters |
 | Contoso.Observability.NLog | Optional — `${ContosoApmTraceId}` / `${ContosoApmTransactionId}` layout renderers |
 
-Target: `net462` (works with .NET Framework 4.6.2+ / 4.8; 1.0.2+ assemblies are built against 4.6.2 — 1.0.1 and earlier were built against 4.8 and fail on 4.6.2 projects with MSB3274 / BC30002). Requires MSBuild 15+.
+Targets: `net462` (.NET Framework 4.6.2 through 4.8.1) and, for Contoso.Observability 1.1.0+, `net8.0` (.NET 8 and later). Older targets (.NET Framework 4.6.1 and lower, .NET 6/7) are not supported by the Elastic APM agent or its dependencies; 1.1.0 stops their build with `CONTOSO001`. Requires MSBuild 15+ (.NET 8: SDK 8+).
 
 ## Build / pack locally
 
@@ -31,10 +31,10 @@ Consume the local feed:
 
 ```powershell
 # packages.config
-nuget install Contoso.Observability -Version 1.0.2 -Source .\artifacts
+nuget install Contoso.Observability -Version 1.1.0 -Source .\artifacts
 
 # or PackageReference
-dotnet add package Contoso.Observability --version 1.0.2 --source .\artifacts
+dotnet add package Contoso.Observability --version 1.1.0 --source .\artifacts
 ```
 
 Or publish the `.nupkg` files from `./artifacts` to your private NuGet feed and install from there (`-Source <your-feed>`).

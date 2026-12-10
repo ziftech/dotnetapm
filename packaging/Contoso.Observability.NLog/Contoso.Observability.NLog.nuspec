@@ -2,11 +2,11 @@
 <package>
   <metadata>
     <id>Contoso.Observability.NLog</id>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <authors>Contoso Lab</authors>
     <description>NLog layout renderers for Contoso Observability.</description>
     <dependencies>
-      <dependency id="Contoso.Observability" version="1.0.2" />
+      <dependency id="Contoso.Observability" version="1.1.0" />
       <dependency id="NLog" version="5.0.0" />
     </dependencies>
   </metadata>

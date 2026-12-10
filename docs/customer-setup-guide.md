@@ -17,7 +17,7 @@ This repository holds the source and the package build scripts. It is a sample o
 
 ## Before you start
 
-- [ ] .NET Framework 4.6.2 or later (4.7.2+ recommended).
+- [ ] .NET Framework 4.6.2–4.8.1 (4.7.2+ recommended), or .NET 8 or later.
 - [ ] Visual Studio 2017+ or Build Tools (MSBuild 15+) on developer machines and the build server.
 - [ ] Elastic APM .NET agent **1.34.7** already running on the IIS servers (profiler setup). The package pins the same version; a mismatch causes assembly conflicts.
 - [ ] A place to host the packages: an internal NuGet feed (Azure Artifacts, Nexus, ProGet) or a shared folder.
@@ -57,7 +57,7 @@ One engineer builds the packages and publishes them to the internal feed. Applic
 | `Contoso.Observability.Log4Net` | The application that configures log4net | Only if you use log4net |
 | `Contoso.Observability.NLog` | The application that configures NLog | Only if you use NLog |
 
-Keep the package names and version **1.0.2** for the pilot (1.0.1 fixed VB `ContosoTrace.g.vb` binding to `System.Diagnostics.Trace`; 1.0.2 builds the assemblies against .NET Framework 4.6.2 and adds the VB `mscorlib` reference Fody needs). Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
+Keep the package names and version **1.1.0** for the pilot. 1.0.1 fixed VB `ContosoTrace.g.vb` binding to `System.Diagnostics.Trace`. 1.0.2 built the assemblies against .NET Framework 4.6.2 and added the VB `mscorlib` reference Fody needs. 1.1.0 adds .NET 8 and a clear `CONTOSO001` error on unsupported targets. Renaming them (for example to your company prefix) is possible later but touches the package files and the verify script together.
 
 ## Step 2: Add the package to your business libraries
 
@@ -197,6 +197,19 @@ Install the log4net or NLog package in the application and add the trace ID to t
 
 In the service's own project, set `ContosoTraceStartTransactions` to `true` so each traced entry method starts its own transaction. Configure the agent for the service with environment variables, as described in [Configuration for Windows services](https://www.elastic.co/docs/reference/apm/agents/dotnet/configuration-for-windows-services).
 
+**.NET 8 applications (1.1.0+)**
+
+1. Install `Contoso.Observability` in the .NET 8 business libraries as above (`dotnet add package Contoso.Observability --version 1.1.0`). NuGet picks the `lib/net8.0` build. Filters in `Directory.Build.props` work the same.
+2. Run the Elastic APM agent **1.34.7** in the application. For ASP.NET Core, add `Elastic.Apm.NetCoreAll` 1.34.7, call `builder.Services.AddAllElasticApm();`, and put `ServerUrl`, `ApiKey`, `ServiceName` and `Environment` under an `"ElasticApm"` section in `appsettings.json` (or `ELASTIC_APM_*` environment variables). Keep the agent on the same version as the package's `Elastic.Apm` dependency.
+3. Request-driven apps get spans under the agent's transactions. Console apps and workers with no incoming request need `ContosoTraceStartTransactions=true` in that project, or `ApmEntryPoint.RunAsync("Name", ...)` around the unit of work.
+4. Runtime controls: the package does not read `appsettings.json`. Set `Contoso__Trace__Enabled=false` or `Contoso__Trace__Exclude=<regex>` as environment variables. Alternatively, add them under `configProperties` in `<app>.runtimeconfig.json`, which you can edit on the server without a rebuild:
+
+   ```json
+   { "runtimeOptions": { "configProperties": { "Contoso:Trace:Enabled": "false" } } }
+   ```
+
+`Contoso.Observability.Web`, `.Log4Net` and `.NLog` remain .NET Framework only.
+
 ## Step 4: Check it works
 
 1. Deploy, recycle the application pool and send a few requests.
@@ -212,6 +225,8 @@ In the service's own project, set `ContosoTraceStartTransactions` to `true` so e
 | Traces cut off on long requests | 500-span limit reached | Narrow the type filter, or exclude hot methods |
 | VB.NET project fails to build: `Fody: Could not find 'System.Object'` | Package 1.0.1 or earlier: VB projects do not pass mscorlib to the build-time tracer | Update to 1.0.2+ (adds it automatically), or add `<Reference Include="mscorlib" />` to the `.vbproj` |
 | .NET 4.6.2 project: `BC30002 Type 'Global.Contoso.Observability.TraceAttribute' is not defined` and warning MSB3274 | Package 1.0.1 or earlier ships a DLL built for 4.8 | Update to 1.0.2+ |
+| `CONTOSO001` (1.1.0+), or on older packages `BC30456 'MethodBoundaryAspect' is not a member of 'Global'` with BC30002 / BC30661 and MSB3274 | Project targets .NET Framework 4.6.1 or lower, .NET 6/7 or .NET Standard, none of which the agent and its dependencies support | Retarget to .NET Framework 4.6.2+ (4.7.2+ recommended) or .NET 8+, then `Update-Package -Reinstall` on packages.config projects. Or don't install the package in that library |
+| .NET 8 project on package 1.0.2 or earlier: `CS0246 The type or namespace name 'Contoso' / 'TraceAttribute' could not be found` in `ContosoTrace.g.cs` | Those packages are .NET Framework-only | Update to 1.1.0+ |
 | No trace IDs in NLog lines | NLog 5 does not load extensions automatically | Register `Contoso.Observability.NLog` under `<extensions>` in `NLog.config` |
 
 ## Runtime controls and special cases

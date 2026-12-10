@@ -1,17 +1,24 @@
 using System;
+#if !NETCOREAPP
 using System.Configuration;
+#endif
 using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace Contoso.Observability
 {
     /// <summary>
-    /// Runtime knobs from appSettings, read once (lazy, thread-safe).
+    /// Runtime knobs, read once (lazy, thread-safe).
     /// Contoso:Trace:Enabled — kill switch (default true).
     /// Contoso:Trace:Exclude — regex over "Type.Method".
+    /// Lookup order: appSettings (.NET Framework only), then environment variable
+    /// (Contoso__Trace__Enabled), then runtimeconfig.json / AppContext data.
     /// </summary>
     public static class TraceSettings
     {
+        public const string EnabledKey = "Contoso:Trace:Enabled";
+        public const string ExcludeKey = "Contoso:Trace:Exclude";
+
         private static readonly Lazy<State> Cached = new Lazy<State>(Load, LazyThreadSafetyMode.ExecutionAndPublication);
 
         public static bool Enabled => Cached.Value.Enabled;
@@ -23,31 +30,56 @@ namespace Contoso.Observability
             return exclude.IsMatch(typeDotMethod);
         }
 
-        private static State Load()
+        internal static string Read(string key)
         {
-            var enabled = true;
+#if !NETCOREAPP
             try
             {
-                var raw = ConfigurationManager.AppSettings["Contoso:Trace:Enabled"];
-                if (!string.IsNullOrWhiteSpace(raw))
-                {
-                    if (string.Equals(raw, "false", StringComparison.OrdinalIgnoreCase)
-                        || raw == "0")
-                        enabled = false;
-                    else if (string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase)
-                             || raw == "1")
-                        enabled = true;
-                }
+                var fromConfig = ConfigurationManager.AppSettings[key];
+                if (!string.IsNullOrWhiteSpace(fromConfig)) return fromConfig;
             }
             catch
             {
-                enabled = true;
+            }
+#endif
+            try
+            {
+                // Same mapping Microsoft.Extensions.Configuration uses for "Section:Key".
+                var fromEnv = Environment.GetEnvironmentVariable(key.Replace(":", "__"));
+                if (!string.IsNullOrWhiteSpace(fromEnv)) return fromEnv;
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                var fromAppContext = AppDomain.CurrentDomain.GetData(key) as string;
+                if (!string.IsNullOrWhiteSpace(fromAppContext)) return fromAppContext;
+            }
+            catch
+            {
+            }
+
+            return null;
+        }
+
+        private static State Load()
+        {
+            var enabled = true;
+            var raw = Read(EnabledKey);
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                if (string.Equals(raw, "false", StringComparison.OrdinalIgnoreCase) || raw == "0")
+                    enabled = false;
+                else if (string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase) || raw == "1")
+                    enabled = true;
             }
 
             Regex exclude = null;
             try
             {
-                var pattern = ConfigurationManager.AppSettings["Contoso:Trace:Exclude"];
+                var pattern = Read(ExcludeKey);
                 if (!string.IsNullOrWhiteSpace(pattern))
                     exclude = new Regex(pattern, RegexOptions.Compiled | RegexOptions.CultureInvariant);
             }
