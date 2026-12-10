@@ -13,13 +13,18 @@
 
 ## Supported targets
 
-| Project target | Status |
-|---|---|
-| 4.6.2 | Supported (verified by `CleanVbLib462` in Pack-And-Verify) |
-| 4.7.x, 4.8, 4.8.1 | Supported (4.7.2 and 4.8 verified). Elastic recommends 4.7.2+ |
-| 4.6.1 and lower | **Not supported.** The Elastic APM .NET agent supports .NET Framework 4.6.2–4.8.1, and Elastic.Apm, MethodBoundaryAspect.Fody and System.Diagnostics.DiagnosticSource have no lower build |
-| .NET 8, 9, 10 | Supported from **1.1.0** (`lib/net8.0`; verified by `CleanNet8App` in Pack-And-Verify and end to end against Elastic APM) |
-| .NET 6 / 7, .NET Standard | **Not supported** (no matching `lib/` build) |
+| Project target | Package | Microsoft support |
+|---|---|---|
+| .NET Framework 4.6.2 | Supported (verified by `CleanVbLib462` in Pack-And-Verify) | **Ends January 12, 2027** |
+| .NET Framework 4.7.x, 4.8, 4.8.1 | Supported (4.7.2 and 4.8 verified). Elastic recommends 4.7.2+ | Follows the Windows version it runs on |
+| .NET Framework 4.6.1 and lower | **Not supported.** The Elastic APM .NET agent supports .NET Framework 4.6.2–4.8.1, and Elastic.Apm, MethodBoundaryAspect.Fody and System.Diagnostics.DiagnosticSource have no lower build | Ended April 26, 2022 (4.5.2, 4.6, 4.6.1) |
+| .NET 10 | Supported from **1.1.0** (`lib/net8.0`; verified end to end against Elastic APM on 10.0.16) | Until November 14, 2028 (LTS) |
+| .NET 8, 9 | Builds and runs with **1.1.0** (`CleanNet8App` in Pack-And-Verify; end to end on 8.0.33) | **Ended November 10, 2026**; Elastic's agent support follows Microsoft's |
+| .NET 6 / 7, .NET Standard | **Not supported** (no matching `lib/` build) | Ended |
+
+**Recommendation:** run .NET Framework apps on a 4.8 / 4.8.1 runtime and target 4.8 or later; move .NET 8 / 9 apps to .NET 10.
+
+.NET Framework 4.x is an in-place update, so installing 4.8 / 4.8.1 on a server patches apps built for 4.6.x without a rebuild. A server's installed version is the `Release` value under `HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full`; 528040 or higher means 4.8+. Out-of-support runtimes keep running, but they get no security fixes or vendor support (Microsoft or Elastic). They are a common audit finding, and newer library versions gradually stop targeting them.
 
 From 1.1.0 an unsupported target stops the build with one message, `CONTOSO001: Contoso.Observability supports .NET Framework 4.6.2-4.8.1 and .NET 8+ …`. Older packages instead showed MSB3274 and BC30002 / BC30661 / BC30456 (CS0246 in C#). Retarget the project, or remove the package from that library. The agent still covers it at the host level.
 

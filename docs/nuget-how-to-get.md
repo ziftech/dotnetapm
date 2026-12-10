@@ -13,7 +13,7 @@ Public repo: [github.com/ziftech/dotnetapm](https://github.com/ziftech/dotnetapm
 | Contoso.Observability.Log4Net | Optional — `%apm_trace_id` / `%apm_transaction_id` converters |
 | Contoso.Observability.NLog | Optional — `${ContosoApmTraceId}` / `${ContosoApmTransactionId}` layout renderers |
 
-Targets: `net462` (.NET Framework 4.6.2 through 4.8.1) and, for Contoso.Observability 1.1.0+, `net8.0` (.NET 8 and later). Older targets (.NET Framework 4.6.1 and lower, .NET 6/7) are not supported by the Elastic APM agent or its dependencies; 1.1.0 stops their build with `CONTOSO001`. Requires MSBuild 15+ (.NET 8: SDK 8+).
+Targets: `net462` (.NET Framework 4.6.2 through 4.8.1) and, for Contoso.Observability 1.1.0+, `net8.0` (.NET 8 and later; verified on .NET 8 and .NET 10). Older targets (.NET Framework 4.6.1 and lower, .NET 6/7) are not supported by the Elastic APM agent or its dependencies; 1.1.0 stops their build with `CONTOSO001`. Requires MSBuild 15+ (.NET 8: SDK 8+). Microsoft support: .NET Framework 4.6.2 ends January 12, 2027; .NET 8 and 9 ended November 10, 2026. Prefer .NET Framework 4.8 / 4.8.1 and .NET 10 ([compatibility matrix](compatibility-matrix.md)).
 
 ## Download prebuilt packages
 
