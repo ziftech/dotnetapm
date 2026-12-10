@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>CleanNet8App</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ContosoTraceTypeFilter>Service$</ContosoTraceTypeFilter>
+    <!-- Lets the check run on build agents that only have a newer runtime. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <!-- Contoso.Observability PackageReference is added by scripts/Pack-And-Verify.ps1 from ./artifacts -->
+</Project>

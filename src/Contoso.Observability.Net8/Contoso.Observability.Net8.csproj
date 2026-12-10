@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- net8.0 build of Contoso.Observability from the same sources; packed into lib/net8.0.
+       The .NET Framework build stays in ../Contoso.Observability (old-style, packages.config). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>Contoso.Observability</AssemblyName>
+    <RootNamespace>Contoso.Observability</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <!-- The aspect library itself must not be woven; MethodBoundaryAspect.Fody pulls Fody transitively. -->
+    <DisableFody>true</DisableFody>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Contoso.Observability\**\*.cs" Exclude="..\Contoso.Observability\obj\**;..\Contoso.Observability\bin\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Elastic.Apm" Version="1.34.7" />
+    <PackageReference Include="MethodBoundaryAspect.Fody" Version="3.6.0" />
+  </ItemGroup>
+</Project>

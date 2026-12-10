@@ -29,6 +29,13 @@ Generated `ContosoTrace.g.vb` uses `Global.Contoso.Observability.TraceAttribute`
 - `lib/net462` assemblies are built against 4.6.2. Earlier builds targeted 4.8, so 4.6.2 projects dropped the reference (MSB3274) and failed with BC30002 on `TraceAttribute`.
 - VB projects get `<Reference Include="mscorlib" />` added at build time when missing; without it Fody fails with `Could not find 'System.Object'`. Opt out with `ContosoTraceAddMscorlib=false`.
 
+### .NET 8 and supported targets (1.1.0+)
+
+- `lib/net8.0` serves .NET 8 and later; `lib/net462` serves .NET Framework 4.6.2–4.8.1.
+- Any other target fails the build with `CONTOSO001` instead of BC30002 / CS0246. Skip the check with `ContosoTraceSkipFrameworkCheck=true`.
+- On .NET 8, `Contoso:Trace:Enabled` / `Contoso:Trace:Exclude` come from environment variables (`Contoso__Trace__Enabled`) or `runtimeconfig.json` `configProperties`. On .NET Framework, `appSettings` is read first, then the same sources.
+- The `ContosoTraceNamespaceFilter` default `^$(RootNamespace)` is now applied after the project sets `RootNamespace`. Earlier packages evaluated it too early, which collapsed it to `^` (every namespace).
+
 ## Runtime appSettings
 
 - `Contoso:Trace:Enabled` — kill switch without rebuild

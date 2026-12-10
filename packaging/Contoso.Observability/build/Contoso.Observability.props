@@ -3,7 +3,8 @@
   <!-- Defaults for Contoso.Observability weaving. Override per project or in Directory.Build.props. -->
   <PropertyGroup>
     <ContosoTraceEnabled Condition="'$(ContosoTraceEnabled)' == ''">true</ContosoTraceEnabled>
-    <ContosoTraceNamespaceFilter Condition="'$(ContosoTraceNamespaceFilter)' == ''">^$(RootNamespace)</ContosoTraceNamespaceFilter>
+    <!-- ContosoTraceNamespaceFilter defaults to ^$(RootNamespace) in the .targets: props are imported
+         before the project sets RootNamespace, so the default here would collapse to "^". -->
     <ContosoTraceTypeFilter Condition="'$(ContosoTraceTypeFilter)' == ''">.</ContosoTraceTypeFilter>
     <!-- String::Copy keeps $(?!...) / trailing $ from being parsed as MSBuild properties -->
     <ContosoTraceMethodFilter Condition="'$(ContosoTraceMethodFilter)' == ''">$([System.String]::Copy('^(?!get_|set_|add_|remove_|\.ctor|\.cctor|ToString$|Equals$|GetHashCode$|MoveNext$|SetStateMachine$).+'))</ContosoTraceMethodFilter>

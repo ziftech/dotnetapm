@@ -2,18 +2,26 @@
 <package>
   <metadata>
     <id>Contoso.Observability</id>
-    <version>1.0.2</version>
+    <version>1.1.0</version>
     <authors>Contoso Lab</authors>
-    <description>Build-time business-method spans for .NET Framework.</description>
+    <description>Build-time business-method spans for .NET Framework 4.6.2+ and .NET 8+.</description>
     <dependencies>
-      <dependency id="Elastic.Apm" version="1.34.7" />
-      <dependency id="MethodBoundaryAspect.Fody" version="3.6.0" />
-      <dependency id="Fody" version="6.8.2" />
-      <dependency id="System.Diagnostics.DiagnosticSource" version="8.0.1" />
+      <group targetFramework=".NETFramework4.6.2">
+        <dependency id="Elastic.Apm" version="1.34.7" />
+        <dependency id="MethodBoundaryAspect.Fody" version="3.6.0" />
+        <dependency id="Fody" version="6.8.2" />
+        <dependency id="System.Diagnostics.DiagnosticSource" version="8.0.1" />
+      </group>
+      <group targetFramework="net8.0">
+        <dependency id="Elastic.Apm" version="1.34.7" />
+        <dependency id="MethodBoundaryAspect.Fody" version="3.6.0" />
+        <dependency id="Fody" version="6.8.2" />
+      </group>
     </dependencies>
   </metadata>
   <files>
     <file src="../../src/Contoso.Observability/bin/Release/Contoso.Observability.dll" target="lib/net462" />
+    <file src="../../src/Contoso.Observability.Net8/bin/Release/net8.0/Contoso.Observability.dll" target="lib/net8.0" />
     <file src="build/Contoso.Observability.props" target="build" />
     <file src="build/Contoso.Observability.targets" target="build" />
     <file src="build/Contoso.Observability.props" target="buildTransitive" />
