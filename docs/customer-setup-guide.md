@@ -202,7 +202,7 @@ In the service's own project, set `ContosoTraceStartTransactions` to `true` so e
 **.NET 8 applications (1.1.0+)**
 
 1. Install `Contoso.Observability` in the .NET 8 business libraries as above (`dotnet add package Contoso.Observability --version 1.1.0`). NuGet picks the `lib/net8.0` build. Filters in `Directory.Build.props` work the same.
-2. Run the Elastic APM agent **1.34.7** in the application. For ASP.NET Core, add `Elastic.Apm.NetCoreAll` 1.34.7, call `builder.Services.AddAllElasticApm();`, and put `ServerUrl`, `ApiKey`, `ServiceName` and `Environment` under an `"ElasticApm"` section in `appsettings.json` (or `ELASTIC_APM_*` environment variables). Keep the agent on the same version as the package's `Elastic.Apm` dependency.
+2. Run the Elastic APM agent **1.34.7** in the application. For ASP.NET Core, add `Elastic.Apm.NetCoreAll` 1.34.7, call `builder.Services.AddAllElasticApm();`, and put `ServerUrl`, `ApiKey`, `ServiceName` and `Environment` under an `"ElasticApm"` section in `appsettings.json` (or `ELASTIC_APM_*` environment variables). Keep the agent on the same version as the package's `Elastic.Apm` dependency. Where each setting goes per hosting model (IIS, Windows service, Kestrel), and which source wins: [ASPX on IIS + .NET 8 agent config](aspx-and-net8-apm-config.md#2-net-8-where-the-configuration-goes).
 3. Request-driven apps get spans under the agent's transactions. Console apps and workers with no incoming request need `ContosoTraceStartTransactions=true` in that project, or `ApmEntryPoint.RunAsync("Name", ...)` around the unit of work.
 4. Runtime controls: the package does not read `appsettings.json`. Set `Contoso__Trace__Enabled=false` or `Contoso__Trace__Exclude=<regex>` as environment variables. Alternatively, add them under `configProperties` in `<app>.runtimeconfig.json`, which you can edit on the server without a rebuild:
 
@@ -223,7 +223,8 @@ In the service's own project, set `ContosoTraceStartTransactions` to `true` so e
 | --- | --- | --- |
 | Service appears, no business spans | Filters don't match your class names | Check `ContosoTraceNamespaceFilter` and `ContosoTraceTypeFilter`, rebuild |
 | All apps under one service name | `ElasticApm:ServiceName` missing in an app | Add it to each app's `web.config` |
-| Assembly load error for `System.Diagnostics.DiagnosticSource` | Missing binding redirect | Redirect to version `8.0.0.1` in `web.config` |
+| Assembly load error for `System.Diagnostics.DiagnosticSource` | Missing binding redirect | Redirect to version `8.0.0.1` in `web.config` (the version this package installs; always match the DLL in `bin\`) |
+| ASPX or MVC site, no transactions at all | The agent is not attached to IIS (only `Elastic.Apm` installed, no `ElasticApmModule` or profiler) | Follow the checklist in [ASPX on IIS + .NET 8 agent config](aspx-and-net8-apm-config.md#1-aspx-pages-net-framework-462-on-iis-no-traces) |
 | Traces cut off on long requests | 500-span limit reached | Narrow the type filter, or exclude hot methods |
 | VB.NET project fails to build: `Fody: Could not find 'System.Object'` | Package 1.0.1 or earlier: VB projects do not pass mscorlib to the build-time tracer | Update to 1.0.2+ (adds it automatically), or add `<Reference Include="mscorlib" />` to the `.vbproj` |
 | .NET 4.6.2 project: `BC30002 Type 'Global.Contoso.Observability.TraceAttribute' is not defined` and warning MSB3274 | Package 1.0.1 or earlier ships a DLL built for 4.8 | Update to 1.0.2+ |
